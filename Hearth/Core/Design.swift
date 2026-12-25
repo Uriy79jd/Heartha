@@ -1,14 +1,13 @@
 import SwiftUI
 
-// One ground, one surface, one ink. Colour belongs to content: skies, covers, photos, small icons.
+// Liquid Glass over a wallpaper. Colour belongs to content: skies, covers, photos, icons.
 extension Color {
     init(hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
     init(light: UInt32, dark: UInt32) { self.init(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) }) }
-    static let ground = Color(light: 0xF0F0F2, dark: 0x08080A)
-    static let surface = Color(light: 0xFFFFFF, dark: 0x1A1A1E)
-    static let raised = Color(light: 0xE6E6EA, dark: 0x2A2A30)
+    /// A key sitting on a sheet of glass. Glass is never stacked on glass.
+    static let raised = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.15) : UIColor(white: 0, alpha: 0.075) })
     static let ink = Color(light: 0x121214, dark: 0xF7F7F8)
-    static let quiet = Color(light: 0x66666E, dark: 0x9C9CA6)
+    static let quiet = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.72) : UIColor(white: 0, alpha: 0.6) })
     /// The opposite of ink, for text on filled shapes.
     static let paper = Color(light: 0xFFFFFF, dark: 0x0E0E10)
 }
@@ -22,18 +21,24 @@ extension Animation {
     static let calm = Animation.smooth(duration: 0.3)
 }
 
-extension EnvironmentValues { @Entry var edges = EdgeInsets() }
+extension EnvironmentValues { @Entry var edges = EdgeInsets(); @Entry var onGlass = false }
 
-struct Panel: ViewModifier {
-    var radius: CGFloat; var fill: Color
-    func body(content: Content) -> some View { content.background(fill, in: .rect(cornerRadius: radius, style: .continuous)).contentShape(.rect(cornerRadius: radius)) }
+/// Real Liquid Glass when it floats over the wallpaper, a soft key when it already sits on glass.
+struct Pane<S: Shape>: ViewModifier {
+    var shape: S; var fill: Color?; var press: Bool
+    @Environment(\.onGlass) private var onGlass
+    func body(content: Content) -> some View {
+        content.environment(\.onGlass, true).background(fill ?? (onGlass ? .raised : .clear), in: shape)
+            .glassEffect(onGlass ? .identity : press ? .regular.interactive() : .regular, in: shape).contentShape(shape)
+    }
 }
 struct Margins: ViewModifier {
     @Environment(\.edges) private var e
     func body(content: Content) -> some View { content.padding(.leading, max(28, e.leading)).padding(.trailing, max(28, e.trailing)).padding(.bottom, max(22, e.bottom) + 8) }
 }
 extension View {
-    func panel(_ radius: CGFloat = 32, _ fill: Color = .surface) -> some View { modifier(Panel(radius: radius, fill: fill)) }
+    func pane(_ shape: some Shape, fill: Color? = nil, press: Bool = false) -> some View { modifier(Pane(shape: shape, fill: fill, press: press)) }
+    func panel(_ radius: CGFloat = 32, fill: Color? = nil, press: Bool = false) -> some View { pane(RoundedRectangle(cornerRadius: radius, style: .continuous), fill: fill, press: press) }
     func margins() -> some View { modifier(Margins()) }
     /// Plain text the size a reader needs from across the counter.
     func secondary() -> some View { font(.subheadline).foregroundStyle(Color.quiet) }
@@ -54,7 +59,7 @@ struct Tap<Label: View>: View {
 struct Dot: View {
     let icon: String; let name: String; var size: CGFloat = 52; var on = false; var feel: Feel.Touch = .tap; let act: () -> Void
     var body: some View {
-        Tap(feel, act: act) { Image(systemName: icon).font(.system(size: size * 0.36, weight: .medium)).foregroundStyle(on ? Color.paper : .ink).contentTransition(.symbolEffect(.replace)).frame(width: size, height: size).background(on ? Color.ink : .raised, in: .circle) }
+        Tap(feel, act: act) { Image(systemName: icon).font(.system(size: size * 0.36, weight: .medium)).foregroundStyle(on ? Color.paper : .ink).contentTransition(.symbolEffect(.replace)).frame(width: size, height: size).pane(Circle(), fill: on ? .ink : nil, press: true) }
             .accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -64,7 +69,7 @@ struct Wide: View {
     var body: some View {
         Tap(act: act) {
             HStack(spacing: 10) { if let icon { Image(systemName: icon) }; Text(title).lineLimit(1).minimumScaleFactor(0.8) }.font(.headline).foregroundStyle(strong ? Color.paper : .ink)
-                .padding(.horizontal, 24).frame(maxWidth: .infinity, minHeight: 54).background(strong ? Color.ink : .raised, in: .capsule)
+                .padding(.horizontal, 24).frame(maxWidth: .infinity, minHeight: 54).pane(Capsule(), fill: strong ? .ink : nil, press: true)
         }
     }
 }
@@ -85,9 +90,9 @@ struct Track: View {
                     Rectangle().fill(paint)
                     Capsule().fill(.white).frame(width: 7, height: height * 0.56).shadow(color: .black.opacity(0.35), radius: 4).offset(x: 14 + value * (g.size.width - 35))
                 } else {
-                    Color.raised
-                    Color.ink.frame(width: g.size.width * value)
-                    Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(g.size.width * value > 50 ? Color.paper : .ink).padding(.leading, 22)
+                    Color.clear
+                    Color.white.frame(width: g.size.width * value)
+                    Image(systemName: icon).font(.title3.weight(.medium)).foregroundStyle(g.size.width * value > 50 ? .black.opacity(0.7) : Color.ink).padding(.leading, 22)
                 }
             }
             .contentShape(.rect)
@@ -99,7 +104,7 @@ struct Track: View {
             }.onEnded { _ in from = nil; step = -1 })
             .simultaneousGesture(SpatialTapGesture().onEnded { t in Feel.play(.tap); withAnimation(.calm) { value = min(1, max(0, t.location.x / g.size.width)) } })
         }
-        .frame(height: height).clipShape(.capsule)
+        .frame(height: height).clipShape(.capsule).pane(Capsule())
         .accessibilityElement().accessibilityLabel(name).accessibilityValue("\(Int(value * 100)) percent")
         .accessibilityAdjustableAction { value = min(1, max(0, value + ($0 == .increment ? 0.1 : -0.1))) }
     }
@@ -110,12 +115,12 @@ struct Pick<Value: Hashable>: View {
     @Binding var value: Value
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: 2) {
                 ForEach(options, id: \.0) { o in
-                    Tap(act: { withAnimation(.calm) { value = o.0 } }) { Text(o.1).font(.headline).foregroundStyle(value == o.0 ? Color.paper : .ink).padding(.horizontal, 20).frame(height: 48).background(value == o.0 ? Color.ink : .raised, in: .capsule) }.accessibilityAddTraits(value == o.0 ? .isSelected : [])
+                    Tap(act: { withAnimation(.calm) { value = o.0 } }) { Text(o.1).font(.headline).foregroundStyle(value == o.0 ? .black : Color.ink).padding(.horizontal, 20).frame(height: 44).background(value == o.0 ? .white : .clear, in: .capsule) }.accessibilityAddTraits(value == o.0 ? .isSelected : [])
                 }
             }
-        }.scrollIndicators(.hidden).clipShape(.capsule)
+        }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fixedSize(horizontal: false, vertical: true).clipShape(.capsule).padding(4).pane(Capsule())
     }
 }
 
@@ -123,7 +128,7 @@ struct Field: View {
     let hint: String; @Binding var text: String; var secret = false; var submit: () -> Void = {}
     var body: some View {
         Group { if secret { SecureField(hint, text: $text, prompt: Text(hint).foregroundStyle(Color.quiet)) } else { TextField(hint, text: $text, prompt: Text(hint).foregroundStyle(Color.quiet)) } }
-            .font(.title3).foregroundStyle(Color.ink).submitLabel(.done).onSubmit(submit).padding(.horizontal, 22).frame(height: 56).background(Color.raised, in: .capsule)
+            .font(.title3).foregroundStyle(Color.ink).submitLabel(.done).onSubmit(submit).padding(.horizontal, 22).frame(height: 56).pane(Capsule())
     }
 }
 

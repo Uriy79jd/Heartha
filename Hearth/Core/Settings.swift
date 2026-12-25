@@ -26,12 +26,19 @@ enum Appearance: String, Codable, CaseIterable { case auto, light, dark; var nam
         var faces: [FaceKind] = [.weather, .calendar, .clock, .home, .widgets, .photos]
         var widgets: [WidgetKind] = [.weather, .event, .lights]
         var clock = ClockLook.plain
+        var wall = Wall.dunes
+        /// The App Library, in order: apps and widgets side by side.
+        var shelf: [Slot] = Slot.first
+        /// Apps kept in the rail, and widgets kept beside the clock.
+        var pins: [AppKind] = [.home, .music, .notes, .ask]
+        var beside: [WidgetKind] = [.weather, .event, .lights]
         var appearance = Appearance.auto
         var sound = true
         var haptics = true
         var stayAwake = true
         var hidden: Set<String> = []
         var appleHome = false
+        var appleMusic = false
         var assistant = ""
         var samples = false
         var city = ""
@@ -93,5 +100,10 @@ enum Profile {
     }()
     /// nil when there is no profile to read, as in the simulator.
     static var homeKit: Bool? { rights.map { $0["com.apple.developer.homekit"] != nil } }
+    /// Whether the signature inside the app itself still carries HomeKit.
+    static let signedHomeKit: Bool = {
+        guard let u = Bundle.main.executableURL, let d = try? Data(contentsOf: u, options: .mappedIfSafe) else { return true }
+        return d.range(of: Data(["<key>com.apple", "developer.homekit</key>"].joined(separator: ".").utf8)) != nil
+    }()
     static var groups: [String] { rights?["com.apple.security.application-groups"] as? [String] ?? [] }
 }

@@ -37,6 +37,24 @@ final class Moves: XCTestCase {
         lamp.tap(); sleep(1); XCTAssertEqual(lamp.value as? String, "40%")
         lamp.press(forDuration: 0.9); XCTAssertTrue(app.buttons["Turn off"].waitForExistence(timeout: 5), "hold did not open the lamp")
     }
+    func testRearrange() {
+        app.buttons["App Library"].tap(); let recipes = app.buttons["Recipes"], photos = app.buttons["Photos"]; XCTAssertTrue(recipes.waitForExistence(timeout: 5)); sleep(1)
+        let before = recipes.frame
+        recipes.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8, thenDragTo: photos.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.4); sleep(1)
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), "hold did not start editing")
+        XCTAssertTrue(app.buttons["Remove Timers"].waitForExistence(timeout: 5)); app.buttons["Remove Timers"].tap(); sleep(1); XCTAssertFalse(app.buttons["Remove Timers"].exists, "remove did not work")
+        app.buttons["Unpin Notes"].tap(); sleep(1); app.buttons["Pin Weather"].tap(); sleep(1); XCTAssertTrue(app.buttons["Unpin Weather"].exists, "pin did not work")
+        app.buttons["Resize Music widget"].tap(); sleep(1)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.lifetime = .keepAlways; add(shot)
+        app.buttons["Done"].tap(); sleep(1); XCTAssertNotEqual(recipes.frame, before, "Recipes did not move")
+        XCTAssertTrue(recipes.isHittable); recipes.tap(); XCTAssertTrue(app.buttons["Buttermilk pancakes"].waitForExistence(timeout: 5), "Recipes did not open after editing")
+    }
+    func testMusicChoice() {
+        app.buttons["App Library"].tap(); XCTAssertTrue(app.buttons["Music"].waitForExistence(timeout: 5)); app.buttons["Music"].tap()
+        XCTAssertTrue(app.staticTexts["Glass Music"].waitForExistence(timeout: 5)); app.buttons["Use Apple Music"].tap(); sleep(2)
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]; if ask.waitForExistence(timeout: 4) { ask.tap(); sleep(1) }
+        XCTAssertTrue(app.buttons["Use Glass Music"].waitForExistence(timeout: 5)); app.buttons["Use Glass Music"].tap(); XCTAssertTrue(app.buttons["Use Apple Music"].waitForExistence(timeout: 5), "could not go back to Glass Music")
+    }
     func testAppsOpen() {
         for (name, proof) in [("Music", "Use Apple Music"), ("Recipes", "Buttermilk pancakes"), ("Timers", "Start"), ("Calendar", "New event"), ("Settings", "Edit screens")] {
             app.buttons["App Library"].tap(); XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5)); app.buttons[name].tap()

@@ -37,16 +37,26 @@ struct Countdown: Codable, Identifiable, Equatable {
 
 @MainActor @Observable final class Pictures {
     private(set) var current: UIImage?
+    /// The photo used as wallpaper.
+    private(set) var wall: UIImage?
+    private static let wallFile = URL.documentsDirectory.appending(path: "wallpaper.jpg")
+    func paint(_ raw: Data) async {
+        guard let d = await Self.shrink(raw), let i = UIImage(data: d) else { return }
+        try? d.write(to: Self.wallFile, options: .atomic); wall = i; settings?.saved.wall = .photo
+    }
+    nonisolated private static func shrink(_ raw: Data) async -> Data? {
+        await Task.detached { () -> Data? in
+            guard let i = UIImage(data: raw), max(i.size.width, i.size.height) > 0 else { return nil }
+            let k = min(1, 2400 / max(i.size.width, i.size.height)); return i.preparingThumbnail(of: CGSize(width: i.size.width * k, height: i.size.height * k))?.jpegData(compressionQuality: 0.85)
+        }.value
+    }
     @ObservationIgnored private var settings: Settings?
     @ObservationIgnored private var spot = 0
     private static let folder: URL = { let u = URL.documentsDirectory.appending(path: "pictures"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }()
     var count: Int { settings?.saved.photos.count ?? 0 }
-    func begin(_ s: Settings) { settings = s; show() }
+    func begin(_ s: Settings) { settings = s; wall = UIImage(contentsOfFile: Self.wallFile.path); show() }
     func add(_ raw: Data) async {
-        let small = await Task.detached { () -> Data? in
-            guard let i = UIImage(data: raw), max(i.size.width, i.size.height) > 0 else { return nil }
-            let k = min(1, 2400 / max(i.size.width, i.size.height)); return i.preparingThumbnail(of: CGSize(width: i.size.width * k, height: i.size.height * k))?.jpegData(compressionQuality: 0.85)
-        }.value
+        let small = await Self.shrink(raw)
         let name = UUID().uuidString + ".jpg"
         guard let small, (try? small.write(to: Self.folder.appending(path: name))) != nil else { return }
         settings?.saved.photos.append(name); if current == nil { show() }

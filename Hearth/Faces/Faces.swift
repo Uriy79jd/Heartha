@@ -25,7 +25,7 @@ struct ClockFace: View {
         GeometryReader { g in
             HStack(spacing: 44) {
                 TimelineView(.periodic(from: .now, by: 1)) { t in dial(t.date, CGSize(width: resting ? g.size.width : g.size.width * 0.62, height: g.size.height)) }.frame(maxWidth: .infinity, alignment: resting ? .center : .leading)
-                if !resting { lines.frame(width: g.size.width * 0.33).transition(.opacity.combined(with: .offset(x: 30))) }
+                if !resting { beside.frame(width: g.size.width * 0.35).transition(.opacity.combined(with: .offset(x: 30))) }
             }.frame(maxHeight: .infinity)
         }
         .padding(.top, 40).margins().contentShape(.rect)
@@ -41,15 +41,9 @@ struct ClockFace: View {
             }
         }
     }
-    private var lines: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            if let w = hub.sky.now { line(w.icon, "\(Degrees.text(w.degrees)), \(w.words.lowercased())", w.days.first.map { "High \(Degrees.text($0.high)), low \(Degrees.text($0.low))" } ?? "") { hub.stage.go(.weather) } }
-            if let p = hub.day.next, !hub.settings.guest { line("calendar", p.title, p.start.formatted(date: .omitted, time: .shortened)) { hub.stage.go(.calendar) } }
-            line("house", hub.house.summary, hub.settings.homeName) { hub.stage.go(.home) }
-        }
-    }
-    private func line(_ icon: String, _ title: String, _ under: String, _ act: @escaping () -> Void) -> some View {
-        Tap(act: act) { HStack(alignment: .firstTextBaseline, spacing: 16) { Image(systemName: icon).font(.title3).frame(width: 30); VStack(alignment: .leading, spacing: 3) { Text(title).font(.title3.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75); Text(under).secondary().lineLimit(1) }; Spacer(minLength: 0) } }
+    /// Up to three widgets, chosen in the App Library.
+    private var beside: some View {
+        VStack(spacing: 12) { ForEach(hub.settings.saved.beside, id: \.self) { k in Card(kind: k).frame(height: 84).contentShape(.rect(cornerRadius: 26)).onTapGesture { Feel.play(.tap); hub.stage.open(Card.app(k), from: .trailing) }.accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).transition(.scale(scale: 0.8).combined(with: .opacity)) } }
     }
 }
 struct Hands: View {
@@ -98,10 +92,10 @@ struct TileFace: View {
     var body: some View {
         Group {
             if small { HStack(spacing: 12) { picture; words; Spacer(minLength: 0) }.padding(.horizontal, 16).frame(maxHeight: .infinity) }
-            else { VStack(alignment: .leading, spacing: 0) { picture; Spacer(minLength: 0); words }.padding(18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) }
-        }.foregroundStyle(lit ? Color.paper : .ink).panel(small ? 24 : 30, lit ? .ink : small ? .raised : .surface)
+            else { VStack(alignment: .leading, spacing: 0) { picture; Spacer(minLength: 0); words }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) }
+        }.foregroundStyle(lit ? .black : Color.ink).panel(small ? 26 : 30, fill: lit ? .white.opacity(0.94) : nil, press: true)
     }
-    private var picture: some View { Image(systemName: icon).font(.system(size: small ? 19 : 26, weight: .regular)).foregroundStyle(lit ? tint : .ink).contentTransition(.symbolEffect(.replace)).frame(height: small ? 24 : 30) }
+    private var picture: some View { Image(systemName: icon).font(.system(size: small ? 17 : 20, weight: .medium)).foregroundStyle(lit ? .white : Color.ink).contentTransition(.symbolEffect(.replace)).frame(width: small ? 38 : 46, height: small ? 38 : 46).background(lit ? tint : .raised, in: .circle) }
     private var words: some View { VStack(alignment: .leading, spacing: 2) { Text(title).font(small ? .subheadline.weight(.semibold) : .headline).lineLimit(1).minimumScaleFactor(0.75); Text(under).font(small ? .footnote : .subheadline).opacity(0.62).lineLimit(1).contentTransition(.numericText()) } }
 }
 struct DeviceTile: View {
@@ -125,7 +119,7 @@ struct ClimateTile: View {
             Text(device.on ? (device.goal ?? device.inside).map(Degrees.text) ?? "Auto" : "Off").font(.numeral(104, .thin)).kerning(-6).lineLimit(1).minimumScaleFactor(0.5).contentTransition(.numericText())
             Spacer(minLength: 0)
             if device.goal != nil { HStack { Dot(icon: "minus", name: "Cooler") { hub.house.nudge(device, by: -1) }; Spacer(); Dot(icon: "plus", name: "Warmer") { hub.house.nudge(device, by: 1) } } }
-        }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).panel().modifier(TapHold(tap: { Feel.play(.tap); details() }, hold: details)).animation(.calm, value: device.goal)
+        }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).panel(32, press: true).modifier(TapHold(tap: { Feel.play(.tap); details() }, hold: details)).animation(.calm, value: device.goal)
     }
     private func details() { hub.stage.show(.device(device.id)) }
 }
@@ -146,15 +140,15 @@ struct CalendarView: View {
         if hub.settings.guest { Empty(icon: "lock", title: "Hidden from guests", text: "Choose who you are to see the calendar.") { Wide(title: "Choose person", strong: true) { hub.stage.show(.people) }.frame(width: 220) } }
         else if !hub.day.calendarOn { Empty(icon: "calendar", title: "Your calendar goes here", text: "Hearth reads Calendar and Reminders on this device. Nothing leaves it.") { Wide(title: "Connect", strong: true) { Task { await hub.day.allow() } }.frame(width: 200) } }
         else {
-            HStack(alignment: .top, spacing: 40) {
-                VStack(spacing: 8) {
-                    HStack(spacing: 8) { Text(month.formatted(.dateTime.month(.wide))).font(.title.weight(.semibold)).contentTransition(.numericText()); Spacer(); Dot(icon: "chevron.left", name: "Previous month", size: 44) { turn(-1) }; Dot(icon: "chevron.right", name: "Next month", size: 44) { turn(1) } }
+            HStack(alignment: .top, spacing: 20) {
+                VStack(spacing: 6) {
+                    HStack(spacing: 8) { Text(month.formatted(.dateTime.month(.wide))).font(.title.weight(.semibold)).contentTransition(.numericText()); Spacer(); Dot(icon: "chevron.left", name: "Previous month", size: 44) { turn(-1) }; Dot(icon: "chevron.right", name: "Next month", size: 44) { turn(1) } }.padding(.leading, 8)
                     HStack(spacing: 0) { ForEach(0..<7, id: \.self) { i in Text(cal.veryShortStandaloneWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.footnote.weight(.semibold)).foregroundStyle(Color.quiet).frame(maxWidth: .infinity) } }.accessibilityHidden(true)
                     GeometryReader { g in
                         let rows = CGFloat(max(1, grid.count / 7)), h = g.size.height / rows
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) { ForEach(grid, id: \.self) { cell($0, h) } }
                     }
-                }.frame(maxWidth: .infinity)
+                }.padding(16).panel(34).frame(maxWidth: .infinity)
                 agenda.frame(maxWidth: .infinity)
             }.margins()
         }
@@ -173,7 +167,7 @@ struct CalendarView: View {
             let list = hub.day.on(day)
             if list.isEmpty { Text("Nothing planned").font(.title3).foregroundStyle(Color.quiet).padding(.top, 20) }
             ScrollView { VStack(spacing: 10) { ForEach(list) { p in PlanRow(plan: p) } } }.scrollIndicators(.hidden).clipShape(.rect(cornerRadius: 24))
-        }
+        }.padding(.top, 4)
     }
 }
 struct PlanRow: View {
@@ -208,13 +202,13 @@ struct WeatherView: View {
                     Spacer(minLength: 0)
                     Link("Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!).font(.footnote).foregroundStyle(.white.opacity(0.7))
                 }.frame(width: g.size.width * 0.38, alignment: .leading)
-                ScrollView { VStack(alignment: .leading, spacing: 30) { hours(w); days(w); facts(w) }.padding(.vertical, 6) }.scrollIndicators(.hidden)
+                ScrollView { VStack(alignment: .leading, spacing: 12) { hours(w); days(w); facts(w) }.padding(.vertical, 6) }.scrollIndicators(.hidden)
             }
         }.margins()
     }
     private func label(_ d: Date, _ z: TimeZone, _ f: Date.FormatStyle) -> String { var x = f; x.timeZone = z; return d.formatted(x) }
     private func hours(_ w: Outlook) -> some View {
-        ScrollView(.horizontal) { HStack(spacing: 32) { ForEach(Array(w.hours.enumerated()), id: \.element.id) { i, h in VStack(spacing: 14) { Text(i == 0 ? "Now" : label(h.id, w.zone, .init().hour())).font(.subheadline).opacity(0.75); Image(systemName: Outlook.icon(h.code, h.day)).font(.title2).frame(height: 28); Text(Degrees.text(h.degrees)).font(.title3.weight(.medium)) } } } }.scrollIndicators(.hidden)
+        ScrollView(.horizontal) { HStack(spacing: 32) { ForEach(Array(w.hours.enumerated()), id: \.element.id) { i, h in VStack(spacing: 14) { Text(i == 0 ? "Now" : label(h.id, w.zone, .init().hour())).font(.subheadline).opacity(0.75); Image(systemName: Outlook.icon(h.code, h.day)).font(.title2).frame(height: 28); Text(Degrees.text(h.degrees)).font(.title3.weight(.medium)) } } }.padding(20) }.scrollIndicators(.hidden).panel(28)
     }
     private func days(_ w: Outlook) -> some View {
         let low = w.days.map(\.low).min() ?? 0, high = w.days.map(\.high).max() ?? 1
@@ -225,15 +219,15 @@ struct WeatherView: View {
                     Text(Degrees.text(d.low)).opacity(0.65).frame(width: 40, alignment: .trailing)
                     GeometryReader { g in let k = g.size.width / max(1, high - low); Capsule().fill(.white.opacity(0.2)).overlay(alignment: .leading) { Capsule().fill(.white).frame(width: max(8, (d.high - d.low) * k)).offset(x: (d.low - low) * k) } }.frame(height: 5)
                     Text(Degrees.text(d.high)).frame(width: 40, alignment: .trailing)
-                }.font(.title3).monospacedDigit().frame(height: 48)
+                }.font(.title3).monospacedDigit().frame(height: 46)
             }
-        }
+        }.padding(.horizontal, 20).padding(.vertical, 6).panel(28)
     }
     private func facts(_ w: Outlook) -> some View {
         var f = [("Feels like", Degrees.text(w.feels)), ("Wind", w.breeze), ("Humidity", "\(w.humidity)%")]
         if let a = w.air { f.append(("Air quality", "\(a)")) }
         if let d = w.days.first { f += [("Sunrise", label(d.rise, w.zone, .init().hour().minute())), ("Sunset", label(d.set, w.zone, .init().hour().minute()))] }
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 24) { ForEach(f, id: \.0) { x in VStack(alignment: .leading, spacing: 4) { Text(x.0).font(.subheadline).opacity(0.7); Text(x.1).font(.title2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8) } } }
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) { ForEach(f, id: \.0) { x in VStack(alignment: .leading, spacing: 4) { Text(x.0).font(.subheadline).opacity(0.7); Text(x.1).font(.title2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7) }.padding(18).frame(maxWidth: .infinity, alignment: .leading).panel(26) } }
     }
 }
 
@@ -257,7 +251,7 @@ struct WidgetView: View {
                 Text(c.top).font(large ? .title3 : .subheadline).foregroundStyle(Color.quiet).lineLimit(1); Spacer(minLength: 0)
                 Text(c.main).font(c.number ? .numeral(large ? 150 : 68, .thin) : large ? .system(size: 46, weight: .medium) : .title2.weight(.semibold)).kerning(c.number ? (large ? -8 : -3) : 0).lineLimit(c.number ? 1 : 2).minimumScaleFactor(0.5).multilineTextAlignment(.leading).contentTransition(.numericText())
                 if !c.under.isEmpty { Text(c.under).font(large ? .title3 : .subheadline).foregroundStyle(Color.quiet).lineLimit(1) }
-            }.padding(large ? 30 : 22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).panel(34)
+            }.padding(large ? 30 : 22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).panel(34, press: true)
         }
     }
     private func open() { hub.stage.open([.weather: .weather, .event: .calendar, .lights: .home, .climate: .home, .reminders: .reminders, .note: .notes, .song: .music, .timer: .timers][kind] ?? .calendar) }
@@ -293,7 +287,7 @@ struct PhotosView: View {
                     Spacer(); if !hub.stage.resting { picker { Image(systemName: "plus").font(.title3.weight(.medium)).frame(width: 52, height: 52).glassEffect(.regular.interactive(), in: .circle) } }
                 }.margins().environment(\.colorScheme, .dark).foregroundStyle(.white)
             } else if hub.settings.guest { Empty(icon: "lock", title: "Hidden from guests", text: "Choose who you are to see photos.") { Wide(title: "Choose person", strong: true) { hub.stage.show(.people) }.frame(width: 220) }.padding(.top, top) }
-            else { Empty(icon: "photo.on.rectangle", title: "Fill the display with a photo", text: "Pick a few you love. They change every half minute and stay on this device.") { picker { Text(adding ? "Adding" : "Choose photos").font(.headline).foregroundStyle(Color.paper).padding(.horizontal, 30).frame(height: 54).background(Color.ink, in: .capsule) } }.padding(.top, top) }
+            else { Empty(icon: "photo.on.rectangle", title: "Fill the display with a photo", text: "Pick a few you love. They change every half minute and stay on this device.") { picker { Text(adding ? "Adding" : "Choose photos").font(.headline).foregroundStyle(Color.paper).padding(.horizontal, 30).frame(height: 54).pane(Capsule(), fill: .ink, press: true) } }.padding(.top, top) }
         }
         .onChange(of: chosen) { _, list in guard !list.isEmpty else { return }; adding = true; Task { for i in list { if let d = try? await i.loadTransferable(type: Data.self) { await hub.pictures.add(d) } }; chosen = []; adding = false } }
         .task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(30)); if !Task.isCancelled { withAnimation(.easeInOut(duration: 1.8)) { hub.pictures.next() } } } }

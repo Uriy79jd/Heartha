@@ -21,8 +21,13 @@ struct Song: Equatable { var title: String; var artist: String; var art: URL?; v
     @ObservationIgnored private var item: MPMediaItem?
     private static let door = URL(string: "glassmusic://play")!
 
-    var song: Song? { glass.map { Song(title: $0.title, artist: $0.artist, art: $0.artURL) } ?? apple }
-    func begin() {
+    /// Set when Glass Music could not be opened, so the screen can say why.
+    var closed = false
+    @ObservationIgnored private var settings: Settings?
+    var useApple: Bool { get { settings?.saved.appleMusic ?? false } set { settings?.saved.appleMusic = newValue } }
+    var song: Song? { useApple ? apple : glass.map { Song(title: $0.title, artist: $0.artist, art: $0.artURL) } }
+    func begin(_ s: Settings) {
+        settings = s
         box = (Profile.groups + ["group.com.example.glassmusic"]).first { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }.flatMap { UserDefaults(suiteName: $0) }
         if appleOn { attach() }
         Task { while !Task.isCancelled { beat(); try? await Task.sleep(for: .seconds(1)) } }
@@ -41,9 +46,9 @@ struct Song: Equatable { var title: String; var artist: String; var art: URL?; v
         if let t = player.nowPlayingItem, t.persistentID != item?.persistentID { item = t; length = t.playbackDuration; let next = Song(title: t.title ?? "Song", artist: t.artist ?? "", image: t.artwork?.image(at: CGSize(width: 800, height: 800))); withAnimation(.settle) { apple = next } }
         if apple != nil, player.currentPlaybackTime.isFinite { time = player.currentPlaybackTime }
     }
-    func openGlass() { UIApplication.shared.open(Self.door) }
+    func openGlass() { UIApplication.shared.open(Self.door) { [weak self] ok in withAnimation(.settle) { self?.closed = !ok } } }
     /// Glass Music plays in its own app; Apple Music is controlled from here.
-    func toggle() { if glass != nil { openGlass() } else { playing ? player?.pause() : player?.play(); playing.toggle() } }
+    func toggle() { if !useApple { openGlass() } else { playing ? player?.pause() : player?.play(); playing.toggle() } }
     func next() { player?.skipToNextItem() }
     func back() { time > 4 ? player?.skipToBeginning() : player?.skipToPreviousItem() }
     func seek(_ t: Double) { player?.currentPlaybackTime = t; time = t }

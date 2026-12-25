@@ -17,12 +17,12 @@ struct NotesApp: View {
                             ForEach(book.ordered) { n in
                                 Tap(act: { withAnimation(.settle) { open = n.id; drawing = false } }) {
                                     HStack { VStack(alignment: .leading, spacing: 3) { Text(n.heading).font(.headline).lineLimit(1); Text(n.summary).secondary().lineLimit(1) }; Spacer(minLength: 0); if n.pinned { Image(systemName: "pin.fill").font(.footnote).foregroundStyle(Color.quiet) } }
-                                        .padding(.horizontal, 18).frame(minHeight: 66).background(open == n.id ? Color.raised : .clear, in: .rect(cornerRadius: 22, style: .continuous))
+                                        .padding(.horizontal, 18).frame(minHeight: 66).background(open == n.id ? Color.raised : .clear, in: .rect(cornerRadius: 20, style: .continuous))
                                 }
                             }
                         }
-                    }.scrollIndicators(.hidden)
-                }.frame(width: 240)
+                    }.scrollIndicators(.hidden).clipShape(.rect(cornerRadius: 20)).padding(6).panel(26)
+                }.frame(width: 250)
                 if let n = book.notes.first(where: { $0.id == open }) { page(n).id(n.id).transition(.opacity.combined(with: .offset(x: 24))) } else { VStack(spacing: 14) { Image(systemName: "note.text").font(.system(size: 60, weight: .thin)); Text("Leave a note for the house").font(.title2) }.foregroundStyle(Color.quiet).frame(maxWidth: .infinity, maxHeight: .infinity) }
             }.margins().onAppear { open = open ?? book.ordered.first?.id }
         }
@@ -70,7 +70,7 @@ struct Sketch: View {
                 ForEach(pens.indices, id: \.self) { i in Tap(act: { withAnimation(.calm) { pen = i } }) { Circle().fill(Color(pens[i].1)).frame(width: 26, height: 26).padding(5).overlay { Circle().stroke(Color.ink.opacity(pen == i ? 0.8 : 0), lineWidth: 2) }.frame(width: 48, height: 48) }.accessibilityLabel(pens[i].0) }
                 Tap(act: { pen = -1 }) { Image(systemName: pen < 0 ? "eraser.fill" : "eraser").font(.title3).frame(width: 48, height: 48) }.accessibilityLabel("Eraser")
                 Tap(act: { undone += 1 }) { Image(systemName: "arrow.uturn.backward").font(.title3).frame(width: 48, height: 48) }.accessibilityLabel("Undo")
-            }.padding(.horizontal, 10).background(Color.raised, in: .capsule).padding(.bottom, 14)
+            }.padding(.horizontal, 10).pane(Capsule()).padding(.bottom, 14)
         }
     }
     private struct Canvas: UIViewRepresentable {

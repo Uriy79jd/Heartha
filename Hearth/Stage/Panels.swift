@@ -12,7 +12,7 @@ struct ControlPanel: View {
                 song
                 VStack(spacing: 12) {
                     Track(value: $light, icon: "sun.max", name: "Brightness", height: 58).onChange(of: light) { _, v in UIScreen.main.brightness = v }
-                    HStack(spacing: 14) { Image(systemName: "speaker.wave.2").font(.title3.weight(.medium)); Volume().frame(height: 32) }.padding(.horizontal, 22).frame(height: 58).background(Color.raised, in: .capsule)
+                    HStack(spacing: 14) { Image(systemName: "speaker.wave.2").font(.title3.weight(.medium)); Volume().frame(height: 32) }.padding(.horizontal, 22).frame(height: 58).pane(Capsule())
                 }
             }.frame(height: 128).arrive()
             if !near.isEmpty { HStack(spacing: 10) { ForEach(near) { DeviceTile(device: $0, small: true) } }.frame(height: 72).arrive(2) }
@@ -25,7 +25,7 @@ struct ControlPanel: View {
                 Dot(icon: "gearshape", name: "Settings", size: 56) { hub.stage.open(.settings, from: .topTrailing) }
             }.padding(.horizontal, 6).arrive(4)
         }
-        .padding(20).background { RoundedRectangle(cornerRadius: 46, style: .continuous).fill(Color.surface).shadow(color: .black.opacity(0.28), radius: 40, y: 16) }
+        .padding(20).panel(46)
         .offset(y: min(0, push)).gesture(DragGesture(minimumDistance: 12).onChanged { push = $0.translation.height }.onEnded { d in if d.translation.height < -50 { hub.stage.back() }; withAnimation(.settle) { push = 0 } })
     }
     private var song: some View {
@@ -33,9 +33,9 @@ struct ControlPanel: View {
         return Tap(act: { hub.stage.open(.music, from: .topTrailing) }) {
             HStack(spacing: 16) {
                 Cover(song: s, radius: 18).frame(width: 96, height: 96)
-                VStack(alignment: .leading, spacing: 4) { Text(s?.title ?? "Music").font(.title3.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.8); Text(s?.artist ?? "Nothing playing").secondary().lineLimit(1) }; Spacer(minLength: 0)
-                if s != nil { Dot(icon: hub.songs.playing && hub.songs.glass == nil ? "pause.fill" : "play.fill", name: "Play or pause", size: 54, on: true) { hub.songs.toggle() } }
-            }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).panel(30, .raised)
+                VStack(alignment: .leading, spacing: 4) { Text(s?.title ?? (hub.songs.useApple ? "Music" : "Glass Music")).font(.title3.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.8); Text(s?.artist ?? (hub.songs.useApple ? "Nothing playing" : "Tap to open")).secondary().lineLimit(1) }; Spacer(minLength: 0)
+                if s != nil || !hub.songs.useApple { Dot(icon: hub.songs.playing && hub.songs.useApple ? "pause.fill" : "play.fill", name: "Play or pause", size: 54, on: true) { hub.songs.toggle() } }
+            }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).panel(30)
         }
     }
 }
@@ -49,7 +49,7 @@ struct SidePanel: View {
             HStack(alignment: .top) { VStack(alignment: .leading, spacing: 3) { Text(title.0).font(.title.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7); if !title.1.isEmpty { Text(title.1).secondary().fixedSize(horizontal: false, vertical: true) } }; Spacer(); Dot(icon: "xmark", name: "Close", size: 46) { hub.stage.back() } }.padding(28).padding(.bottom, -10)
             ScrollView { VStack(alignment: .leading, spacing: 18) { content }.padding(.horizontal, 28).padding(.vertical, 6).padding(.bottom, 24) }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
         }
-        .clipShape(.rect(cornerRadius: 42)).background { RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.surface).shadow(color: .black.opacity(0.28), radius: 40, y: 10) }.offset(x: max(0, push))
+        .clipShape(.rect(cornerRadius: 42)).panel(42).offset(x: max(0, push))
         .gesture(DragGesture(minimumDistance: 20).onChanged { if $0.translation.width > abs($0.translation.height) { push = $0.translation.width } }.onEnded { d in if d.translation.width > 90 { hub.stage.back() }; withAnimation(.settle) { push = 0 } })
     }
     private var device: Device? { if case .device(let id) = side { hub.house.devices.first { $0.id == id } } else { nil } }
@@ -100,12 +100,13 @@ struct ScreenEditor: View {
     @Environment(Hub.self) private var hub
     var body: some View {
         @Bindable var s = hub.settings
+        Text("Wallpaper").font(.headline); Walls()
         Text("Clock").font(.headline); Pick(options: ClockLook.allCases.map { ($0, $0.name) }, value: $s.saved.clock)
         Text("Appearance").font(.headline); Pick(options: Appearance.allCases.map { ($0, $0.name) }, value: $s.saved.appearance)
         Text("Screens").font(.headline)
         VStack(spacing: 2) { ForEach(s.saved.faces + FaceKind.allCases.filter { !s.saved.faces.contains($0) }) { f in row(f) } }
         Text("Widgets").font(.headline)
-        ForEach(0..<3, id: \.self) { i in HStack { Text(["Large", "Top", "Bottom"][i]); Spacer(); Menu { ForEach(WidgetKind.allCases) { k in Button(k.name) { Feel.play(.on); s.saved.widgets[i] = k } } } label: { Text(s.saved.widgets[i].name).font(.headline).padding(.horizontal, 20).frame(height: 46).background(Color.raised, in: .capsule) } } }
+        ForEach(0..<3, id: \.self) { i in HStack { Text(["Large", "Top", "Bottom"][i]); Spacer(); Menu { ForEach(WidgetKind.allCases) { k in Button(k.name) { Feel.play(.on); s.saved.widgets[i] = k } } } label: { Text(s.saved.widgets[i].name).font(.headline).padding(.horizontal, 20).frame(height: 46).pane(Capsule()) } } }
         if !hub.house.devices.isEmpty { Text("In Home").font(.headline); ForEach(hub.house.devices) { d in Toggle(isOn: Binding(get: { !s.saved.hidden.contains(d.id) }, set: { on in Feel.play(on ? .on : .off); if on { s.saved.hidden.remove(d.id) } else { s.saved.hidden.insert(d.id) } })) { Text(d.name) }.tint(.green).frame(minHeight: 44) } }
     }
     private func row(_ f: FaceKind) -> some View {

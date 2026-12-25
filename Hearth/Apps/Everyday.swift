@@ -29,7 +29,7 @@ struct TimersApp: View {
                 Spacer(minLength: 0)
             }.frame(maxWidth: .infinity)
             Group {
-                if hub.timers.all.isEmpty { VStack(spacing: 14) { ForEach([1, 5, 10, 20], id: \.self) { m in Tap(.on, act: { withAnimation(.settle) { hub.timers.start(Double(m)) } }) { HStack { Text(m == 1 ? "1 minute" : "\(m) minutes").font(.title3.weight(.medium)); Spacer(); Image(systemName: "play.fill") }.padding(.horizontal, 26).frame(minHeight: 60).panel(24) } } } }
+                if hub.timers.all.isEmpty { VStack(spacing: 14) { ForEach([1, 5, 10, 20], id: \.self) { m in Tap(.on, act: { withAnimation(.settle) { hub.timers.start(Double(m)) } }) { HStack { Text(m == 1 ? "1 minute" : "\(m) minutes").font(.title3.weight(.medium)); Spacer(); Image(systemName: "play.fill") }.padding(.horizontal, 26).frame(minHeight: 60).panel(30, press: true) } } } }
                 else { ScrollView { VStack(spacing: 14) { ForEach(hub.timers.all) { c in row(c) } } }.scrollIndicators(.hidden) }
             }.frame(maxWidth: .infinity)
         }.margins()
@@ -90,7 +90,7 @@ struct AskApp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) { if !question.isEmpty { Text(question).font(.title3).foregroundStyle(Color.quiet).transition(.opacity) }; Text(reply.isEmpty ? "What does the house need?" : reply).font(.system(size: 42, weight: .medium)).minimumScaleFactor(0.5).id(reply).transition(.opacity.combined(with: .offset(y: 16))) }.frame(maxWidth: 780, maxHeight: .infinity, alignment: .leading)
-            ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(["Turn off the lights", "Is the door locked?", "Timer for 10 minutes", "What’s the weather?"], id: \.self) { q in Tap(act: { ask(q) }) { Text(q).font(.headline).padding(.horizontal, 20).frame(height: 48).background(Color.raised, in: .capsule) } } } }.scrollIndicators(.hidden)
+            ScrollView(.horizontal) { HStack(spacing: 10) { ForEach(["Turn off the lights", "Is the door locked?", "Timer for 10 minutes", "What’s the weather?"], id: \.self) { q in Tap(act: { ask(q) }) { Text(q).font(.headline).padding(.horizontal, 20).frame(height: 48).pane(Capsule(), press: true) } } }.padding(.vertical, 6) }.scrollIndicators(.hidden).scrollClipDisabled()
             Field(hint: "Dim the kitchen to 30%", text: $text) { ask(text); text = "" }
         }.margins()
     }
@@ -135,10 +135,10 @@ struct SettingsApp: View {
     var body: some View {
         @Bindable var s = hub.settings
         Page {
-            HStack(alignment: .top, spacing: 40) {
+            HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Home").font(.title3.weight(.semibold)); Field(hint: "Home name", text: $s.saved.homeName); Links()
-                }.frame(maxWidth: .infinity)
+                }.padding(24).panel(34).frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Weather").font(.title3.weight(.semibold))
                     Field(hint: s.saved.city.isEmpty ? "Search for a city" : s.saved.city, text: $search) { Task { cities = await Sky.find(search) } }
@@ -150,7 +150,7 @@ struct SettingsApp: View {
                     Wide(title: "Edit screens", icon: "slider.horizontal.3") { hub.stage.show(.edit) }
                     if hub.pictures.count > 0 { Wide(title: "Remove photos", icon: "photo") { hub.pictures.clear() } }
                     Wide(title: "Set up again", icon: "arrow.counterclockwise") { sure = true }
-                }.frame(maxWidth: .infinity)
+                }.padding(24).panel(34).frame(maxWidth: .infinity)
             }
         }.confirmationDialog("Set up Hearth again?", isPresented: $sure, titleVisibility: .visible) { Button("Set up again") { hub.stage.app = nil; withAnimation { s.saved.ready = false } } } message: { Text("People, devices, notes and photos stay.") }
     }

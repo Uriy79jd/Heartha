@@ -18,7 +18,7 @@ import SwiftUI
 
     func begin() {
         // Without the HomeKit permission iOS simply never answers, so say so instead of waiting.
-        if Profile.homeKit == false { say("Hearth was installed without its Apple Home permission. Use an installer that keeps HomeKit, or connect through Home Assistant."); return }
+        if Profile.homeKit == false || !Profile.signedHomeKit { say("Your installer removed Hearth’s Apple Home permission when it signed the app. Hearth can’t put it back. Sign it with HomeKit turned on, or connect through Home Assistant."); return }
         let m = HMHomeManager(); m.delegate = self; manager = m
         patience = Task { [weak self] in
             try? await Task.sleep(for: .seconds(9))
@@ -26,7 +26,7 @@ import SwiftUI
             let status = self.manager?.authorizationStatus ?? []
             if status.contains(.restricted) { self.say("Apple Home is restricted on this device") }
             else if status.contains(.determined) && !status.contains(.authorized) { self.say("Turn on Home Data for Hearth in Settings, under Privacy") }
-            else { self.say("Apple Home isn’t answering. The installer may have removed Hearth’s HomeKit permission.") }
+            else { self.say("Hearth has its Apple Home permission, but Apple Home isn’t answering. Open the Home app once, then turn this off and on.") }
         }
     }
     func end() { patience?.cancel(); manager?.delegate = nil; manager = nil }

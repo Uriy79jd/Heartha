@@ -11,7 +11,7 @@ struct Welcome: View {
         GeometryReader { g in
             let e = g.safeAreaInsets
             ZStack {
-                Color.ground
+                Wallpaper()
                 HStack(spacing: 50) {
                     VStack(alignment: .leading, spacing: 12) {
                         Spacer(minLength: 0)
@@ -37,7 +37,7 @@ struct Welcome: View {
         case 2:
             ForEach(s.saved.people) { p in HStack(spacing: 16) { Face(person: p, size: 48); Text(p.name).font(.title3.weight(.medium)); Spacer(); Dot(icon: "xmark", name: "Remove \(p.name)", size: 44, feel: .off) { withAnimation(.calm) { s.remove(p) } } } }
             if s.saved.people.count < 6 { HStack(spacing: 10) { Field(hint: "First name", text: $name, submit: add); Dot(icon: "plus", name: "Add person", size: 56, feel: .on, act: add) } }
-        case 3: Links()
+        case 3: Links().padding(.horizontal, 22).padding(.vertical, 10).panel(34)
         case 4:
             Wide(title: hub.sky.now == nil ? "Allow location for weather" : "Weather is ready", icon: hub.sky.now == nil ? "location" : "checkmark") { hub.sky.locate() }
             Wide(title: hub.day.calendarOn ? "Calendar is connected" : "Allow Calendar and Reminders", icon: hub.day.calendarOn ? "checkmark" : "calendar") { Task { await hub.day.allow() } }
@@ -45,7 +45,7 @@ struct Welcome: View {
             TimelineView(.everyMinute) { t in Group { if s.saved.clock == .hands { Hands(date: t.date).frame(height: 150) } else { Text(Clock.time(t.date)).font(.system(size: 120, weight: s.saved.clock == .serif ? .regular : .medium, design: s.saved.clock == .serif ? .serif : .default)).fontWidth(s.saved.clock == .wide ? .expanded : .standard).kerning(-5).lineLimit(1).minimumScaleFactor(0.5) } }.frame(maxWidth: .infinity, minHeight: 150, alignment: .leading) }
             Pick(options: ClockLook.allCases.map { ($0, $0.name) }, value: $s.saved.clock); Pick(options: Appearance.allCases.map { ($0, $0.name) }, value: $s.saved.appearance)
         default:
-            move("arrow.left.and.right", "Swipe sideways", "Change screens"); move("arrow.up", "Swipe up from the bottom", "All apps, or out of one"); move("arrow.down.right", "Pull down, top right", "Controls"); move("arrow.down", "Pull down, middle", "Ask Hearth"); move("arrow.right.to.line", "In from the left edge", "Back. Hold for all apps")
+            VStack(alignment: .leading, spacing: 14) { move("arrow.left.and.right", "Swipe sideways", "Change screens"); move("arrow.up", "Swipe up from the bottom", "All apps, or out of one"); move("arrow.down.right", "Pull down, top right", "Controls"); move("arrow.down", "Pull down, middle", "Ask Hearth"); move("arrow.right.to.line", "In from the left edge", "Back. Hold for all apps") }.padding(24).frame(maxWidth: .infinity, alignment: .leading).panel(34)
         }
     }
     private func add() { Feel.play(.on); withAnimation(.calm) { hub.settings.add(name) }; name = "" }
