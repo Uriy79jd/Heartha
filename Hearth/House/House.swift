@@ -31,7 +31,7 @@ struct Device: Identifiable, Equatable {
         }
     }
     var tint: Color {
-        switch kind { case .light: .yellow; case .lock, .door: .red; case .climate: .orange; case .fan, .purifier: .cyan; case .cover: .indigo; default: .green }
+        switch kind { case .light: Color(light: 0xFFD257, dark: 0xD99A00); case .lock, .door: .red; case .climate: .orange; case .fan, .purifier: Color(light: 0x6FD0E8, dark: 0x1687A8); case .cover: .indigo; default: .green }
     }
     var state: String {
         guard answering else { return "No response" }

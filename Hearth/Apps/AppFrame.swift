@@ -7,9 +7,8 @@ struct AppFrame: View {
     @Environment(\.edges) private var e
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        ZStack(alignment: .top) {
-            Color.ground
-            content
+        // Overlays, so content that runs long can never push the title off the display.
+        Color.ground.overlay { content }.clipped().overlay(alignment: .top) {
             HStack(spacing: 0) { Text(app == .music && hub.songs.glassHere ? "Glass Music" : app.name).font(.title2.weight(.semibold)); Spacer(); Dot(icon: "xmark", name: "Close", size: 46) { hub.stage.back() } }
                 .padding(.leading, max(28, e.leading)).padding(.trailing, max(28, e.trailing)).padding(.top, e.top + 12).environment(\.colorScheme, app.immersive && !(app == .photos && hub.pictures.current == nil) ? .dark : scheme)
         }.foregroundStyle(Color.ink)

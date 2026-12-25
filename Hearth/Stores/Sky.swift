@@ -38,7 +38,7 @@ struct City: Decodable, Identifiable { let id: Int; let name: String; let latitu
     var now: Outlook?
     var trouble: String?
     @ObservationIgnored private let finder = CLLocationManager()
-    @ObservationIgnored private var settings: Settings?
+    @ObservationIgnored var settings: Settings?
     @ObservationIgnored private var loading = false
     var place: String { settings?.saved.city ?? "" }
 

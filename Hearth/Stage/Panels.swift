@@ -25,7 +25,7 @@ struct ControlPanel: View {
                 Dot(icon: "gearshape", name: "Settings", size: 56) { hub.stage.open(.settings, from: .topTrailing) }
             }.padding(.horizontal, 6).arrive(4)
         }
-        .padding(20).background(Color.surface, in: .rect(cornerRadius: 46, style: .continuous)).shadow(color: .black.opacity(0.25), radius: 40, y: 16)
+        .padding(20).background { RoundedRectangle(cornerRadius: 46, style: .continuous).fill(Color.surface).shadow(color: .black.opacity(0.28), radius: 40, y: 16) }
         .offset(y: min(0, push)).gesture(DragGesture(minimumDistance: 12).onChanged { push = $0.translation.height }.onEnded { d in if d.translation.height < -50 { hub.stage.back() }; withAnimation(.settle) { push = 0 } })
     }
     private var song: some View {
@@ -49,7 +49,7 @@ struct SidePanel: View {
             HStack(alignment: .top) { VStack(alignment: .leading, spacing: 3) { Text(title.0).font(.title.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7); if !title.1.isEmpty { Text(title.1).secondary().fixedSize(horizontal: false, vertical: true) } }; Spacer(); Dot(icon: "xmark", name: "Close", size: 46) { hub.stage.back() } }.padding(28).padding(.bottom, -10)
             ScrollView { VStack(alignment: .leading, spacing: 18) { content }.padding(.horizontal, 28).padding(.vertical, 6).padding(.bottom, 24) }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
         }
-        .background(Color.surface, in: .rect(cornerRadius: 42, style: .continuous)).clipShape(.rect(cornerRadius: 42)).shadow(color: .black.opacity(0.25), radius: 40, y: 10).offset(x: max(0, push))
+        .clipShape(.rect(cornerRadius: 42)).background { RoundedRectangle(cornerRadius: 42, style: .continuous).fill(Color.surface).shadow(color: .black.opacity(0.28), radius: 40, y: 10) }.offset(x: max(0, push))
         .gesture(DragGesture(minimumDistance: 20).onChanged { if $0.translation.width > abs($0.translation.height) { push = $0.translation.width } }.onEnded { d in if d.translation.width > 90 { hub.stage.back() }; withAnimation(.settle) { push = 0 } })
     }
     private var device: Device? { if case .device(let id) = side { hub.house.devices.first { $0.id == id } } else { nil } }

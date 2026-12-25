@@ -59,7 +59,7 @@ enum Demo {
             let high: Double = 1 + Double(i % 5)
             o.days.append(Outlook.Day(id: d, code: codes[i % 4], low: low, high: high, rise: d.addingTimeInterval(28_860), set: d.addingTimeInterval(61_560)))
         }
-        hub.sky.now = o
+        hub.sky.settings = s; hub.sky.now = o
         func plan(_ h: Double, _ l: Double, _ t: String, _ c: Color, _ p: String) -> Plan { Plan(id: t, title: t, start: start.addingTimeInterval(h * 3600), end: start.addingTimeInterval((h + l) * 3600), allDay: l >= 24, color: c, place: p) }
         hub.day.frozen = true; hub.day.calendarOn = true; hub.day.remindersOn = true
         hub.day.plans = [plan(0, 24, "Winter break", .purple, ""), plan(9.5, 1, "Shovel the walk", .green, "Front yard"), plan(13, 1.5, "Lunch at the big table", .orange, "Dining room"), plan(23, 0.9, "Film night", .blue, "Living room"), plan(58, 1, "Dentist", .red, "")]
@@ -72,10 +72,10 @@ enum Demo {
         Task {
             try? await Task.sleep(for: .seconds(1)); let g = hub.stage
             if let f = FaceKind(rawValue: name) { if !s.saved.faces.contains(f) { s.saved.faces.append(f) }; g.face = f }
-            if name.hasPrefix("app."), let a = AppKind(rawValue: String(name.dropFirst(4))) { g.app = a }
-            if name == "panel" { g.panel = true }
-            if name == "device" { g.face = .home; g.side = .device("samples/ceiling") }
-            if name == "edit" { g.side = .edit }
+            if name.hasPrefix("app."), let a = AppKind(rawValue: String(name.dropFirst(4))) { g.open(a) }
+            if name == "panel" { g.pullPanel() }
+            if name == "device" { g.face = .home; g.show(.device("samples/ceiling")) }
+            if name == "edit" { g.show(.edit) }
         }
     }
     #endif

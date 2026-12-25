@@ -45,7 +45,7 @@ struct StageView: View {
             let e = g.safeAreaInsets
             ZStack {
                 Color.ground
-                ZStack(alignment: .top) { faces(e); corners.padding(.leading, max(28, e.leading)).padding(.trailing, max(24, e.trailing - 8)).padding(.top, e.top + 8).environment(\.colorScheme, white ? .dark : scheme).opacity(stage.resting ? 0 : 1) }
+                ZStack(alignment: .top) { faces(e, CGSize(width: g.size.width + e.leading + e.trailing, height: g.size.height + e.top + e.bottom)); corners.padding(.leading, max(28, e.leading)).padding(.trailing, max(24, e.trailing - 8)).padding(.top, e.top + 8).environment(\.colorScheme, white ? .dark : scheme).opacity(stage.resting ? 0 : 1) }
                     .scaleEffect(stage.app == nil ? 1 : 0.94).opacity(stage.app == nil ? 1 : 0).allowsHitTesting(stage.app == nil && !stage.resting).accessibilityHidden(stage.app != nil)
                 glow
                 if let a = stage.app { AppFrame(app: a).id(a).transition(.asymmetric(insertion: .modifier(active: Grow(open: false, size: a == .library ? 0.92 : 0.1, from: a == .library ? .bottom : stage.origin), identity: Grow(open: true)), removal: .modifier(active: Grow(open: false, size: 0.88), identity: Grow(open: true)))).zIndex(1) }
@@ -75,13 +75,13 @@ struct StageView: View {
     @Environment(\.colorScheme) private var scheme
     private func wake() { Feel.lastTouch = .now; withAnimation(.easeOut(duration: 0.4)) { stage.resting = false } }
 
-    private func faces(_ e: EdgeInsets) -> some View {
+    private func faces(_ e: EdgeInsets, _ size: CGSize) -> some View {
         @Bindable var stage = hub.stage
         let list = hub.settings.saved.faces, at = Double(list.firstIndex(of: .clock) ?? 0) / Double(max(1, list.count - 1))
         return ScrollView(.horizontal) {
             HStack(spacing: 0) {
                 ForEach(list, id: \.self) { f in
-                    FaceView(face: f, top: e.top + 58).containerRelativeFrame([.horizontal, .vertical])
+                    FaceView(face: f, top: e.top + 58).frame(width: size.width, height: size.height).clipped()
                         .scrollTransition(.interactive, axis: .horizontal) { c, p in c.opacity(1 - abs(p.value) * 0.6).scaleEffect(1 - abs(p.value) * 0.05) }.id(f)
                 }
             }.scrollTargetLayout()

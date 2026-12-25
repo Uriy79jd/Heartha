@@ -24,7 +24,7 @@ struct ClockFace: View {
         let resting = hub.stage.resting
         GeometryReader { g in
             HStack(spacing: 44) {
-                TimelineView(.periodic(from: .now, by: 1)) { t in dial(t.date, CGSize(width: resting ? g.size.width : g.size.width * 0.6, height: g.size.height)) }.frame(maxWidth: .infinity)
+                TimelineView(.periodic(from: .now, by: 1)) { t in dial(t.date, CGSize(width: resting ? g.size.width : g.size.width * 0.62, height: g.size.height)) }.frame(maxWidth: .infinity, alignment: resting ? .center : .leading)
                 if !resting { lines.frame(width: g.size.width * 0.33).transition(.opacity.combined(with: .offset(x: 30))) }
             }.frame(maxHeight: .infinity)
         }
@@ -149,6 +149,7 @@ struct CalendarView: View {
             HStack(alignment: .top, spacing: 40) {
                 VStack(spacing: 8) {
                     HStack(spacing: 8) { Text(month.formatted(.dateTime.month(.wide))).font(.title.weight(.semibold)).contentTransition(.numericText()); Spacer(); Dot(icon: "chevron.left", name: "Previous month", size: 44) { turn(-1) }; Dot(icon: "chevron.right", name: "Next month", size: 44) { turn(1) } }
+                    HStack(spacing: 0) { ForEach(0..<7, id: \.self) { i in Text(cal.veryShortStandaloneWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.footnote.weight(.semibold)).foregroundStyle(Color.quiet).frame(maxWidth: .infinity) } }.accessibilityHidden(true)
                     GeometryReader { g in
                         let rows = CGFloat(max(1, grid.count / 7)), h = g.size.height / rows
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 0) { ForEach(grid, id: \.self) { cell($0, h) } }
