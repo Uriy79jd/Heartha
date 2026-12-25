@@ -24,7 +24,7 @@ struct TimersApp: View {
             VStack(spacing: 16) {
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 8) { Text("\(minutes)").font(.numeral(130, .thin)).kerning(-6).contentTransition(.numericText()); Text(minutes == 1 ? "minute" : "minutes").font(.title2).foregroundStyle(Color.quiet) }.frame(height: 116)
-                Track(value: $spot, icon: "timer", name: "Minutes", height: 60, steps: 60)
+                Track(value: $spot, icon: "", name: "Minutes", height: 60, steps: 60)
                 Wide(title: "Start", strong: true) { withAnimation(.settle) { hub.timers.start(Double(minutes)) } }
                 Spacer(minLength: 0)
             }.frame(maxWidth: .infinity)

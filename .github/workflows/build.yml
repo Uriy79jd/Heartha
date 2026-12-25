@@ -50,9 +50,9 @@ jobs:
           xcrun simctl status_bar $UD override --time 10:09 || true
           xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
           mkdir -p shots
-          if [ "${{ matrix.job }}" = pictures ]; then for S in welcome0 welcome3 welcome5 welcome6 clock-light clock-dark home-light home-dark widgets-light calendar-light calendar-dark weather photos-light app.library-light app.library-dark app.music app.notes-light app.timers-dark app.recipes-light app.ask-dark app.settings-light app.reminders-dark panel-light panel-dark device-light edit-dark; do
+          if [ "${{ matrix.job }}" = pictures ]; then for S in weather app.weather app.calendar-light app.home-dark app.timers-light; do
             xcrun simctl terminate $UD app.hearth.display 2>/dev/null || true
-            xcrun simctl launch $UD app.hearth.display -scene $S; sleep 6
+            xcrun simctl launch $UD app.hearth.display -scene $S; sleep 10
             xcrun simctl io $UD screenshot --type=jpeg shots/$S.jpg
           done; fi
           [ "${{ matrix.job }}" = moves ] && xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim 2>&1 | grep -E "error:|Test Case|TEST EXECUTE" | tee -a uitest.txt || true
