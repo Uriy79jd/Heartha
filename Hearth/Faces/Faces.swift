@@ -80,8 +80,8 @@ struct HomeView: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 138), spacing: 14)], spacing: 14) {
                             ForEach(Array(all.filter { $0.id != climate?.id }.enumerated()), id: \.element.id) { i, d in DeviceTile(device: d).frame(height: row).arrive(i + 1) }
                             ForEach(hub.house.moods) { m in Tap(.on, act: { hub.house.start(m) }) { TileFace(icon: m.icon, title: m.name, under: "Scene") }.frame(height: row) }
-                        }
-                    }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).clipShape(.rect(cornerRadius: 30))
+                        }.padding(14)
+                    }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(-14)
                 }
             }.margins()
         }
@@ -89,11 +89,14 @@ struct HomeView: View {
 }
 struct TileFace: View {
     let icon: String; let title: String; let under: String; var lit = false; var tint: Color = .ink; var small = false
+    @Environment(\.colorScheme) private var scheme
+    /// White stands out on a dark display. On a light one the tile takes the device’s own colour.
+    private var on: Color { scheme == .dark ? .white.opacity(0.94) : tint.mix(with: .white, by: 0.62) }
     var body: some View {
         Group {
             if small { HStack(spacing: 9) { picture; words; Spacer(minLength: 0) }.padding(.horizontal, 12).frame(maxHeight: .infinity) }
             else { VStack(alignment: .leading, spacing: 0) { picture; Spacer(minLength: 0); words }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) }
-        }.foregroundStyle(lit ? .black : Color.ink).panel(small ? 26 : 30, fill: lit ? Color.white.opacity(0.94) : nil, press: true)
+        }.foregroundStyle(lit ? .black : Color.ink).panel(small ? 26 : 30, fill: lit ? on : nil, press: true)
     }
     private var picture: some View { Image(systemName: icon).font(.system(size: small ? 17 : 20, weight: .medium)).foregroundStyle(lit ? .white : Color.ink).contentTransition(.symbolEffect(.replace)).frame(width: small ? 38 : 46, height: small ? 38 : 46).background(lit ? tint : .raised, in: .circle) }
     private var words: some View { VStack(alignment: .leading, spacing: 2) { Text(title).font(small ? .subheadline.weight(.semibold) : .headline).lineLimit(1).minimumScaleFactor(0.75); Text(under).font(small ? .footnote : .subheadline).opacity(0.62).lineLimit(1).contentTransition(.numericText()) } }
@@ -166,7 +169,7 @@ struct CalendarView: View {
             HStack { Text(cal.isDateInToday(day) ? "Today" : day.formatted(.dateTime.weekday(.wide).day())).font(.title3.weight(.semibold)); Spacer(); Dot(icon: "plus", name: "New event", size: 44) { hub.stage.show(.plan) } }
             let list = hub.day.on(day)
             if list.isEmpty { Text("Nothing planned").font(.title3).foregroundStyle(Color.quiet).padding(.top, 20) }
-            ScrollView { VStack(spacing: 10) { ForEach(list) { p in PlanRow(plan: p) } } }.scrollIndicators(.hidden).clipShape(.rect(cornerRadius: 24))
+            ScrollView { VStack(spacing: 10) { ForEach(list) { p in PlanRow(plan: p) } }.padding(10) }.scrollIndicators(.hidden).padding(-10)
         }.padding(.top, 4)
     }
 }
