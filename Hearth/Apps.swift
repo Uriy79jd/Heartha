@@ -36,7 +36,7 @@ struct LibraryApp: View {
     }
     var body: some View {
         PageScroll {
-            HStack { Image(systemName: "magnifyingglass"); TextField("Search", text: $q).autocorrectionDisabled() }.padding(.horizontal, 18).frame(height: 50).glassEffect(.regular, in: .capsule)
+            HStack { Image(systemName: "magnifyingglass"); TextField("Search", text: $q, prompt: hint("Search")).autocorrectionDisabled() }.padding(.horizontal, 18).frame(height: 50).glassEffect(.regular, in: .capsule)
             ForEach(groups, id: \.0) { g in
                 let a = g.1.filter { q.isEmpty || $0.id.localizedCaseInsensitiveContains(q) }
                 if !a.isEmpty {
@@ -195,10 +195,10 @@ struct AskApp: View {
                         Text(log[i].1).font(.title3).foregroundStyle(log[i].0 ? .black : .white).padding(.horizontal, 18).padding(.vertical, 12)
                             .glassEffect(log[i].0 ? .regular.tint(prefs.accent) : .regular, in: .rect(cornerRadius: 24)).frame(maxWidth: .infinity, alignment: log[i].0 ? .trailing : .leading)
                     }
-                }.padding(.horizontal, 22)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
             }.defaultScrollAnchor(.bottom, for: .sizeChanges)
             ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(["Turn off all lights", "Timer for 10 minutes", "Is the door locked?", "What’s the weather?"], id: \.self) { q in Press { ask(q) } label: { Text(q).font(.headline).padding(.horizontal, 16).frame(height: 44).glassEffect(.regular.interactive(), in: .capsule) } } }.padding(.horizontal, 22) }.scrollIndicators(.hidden)
-            HStack { TextField("Dim the kitchen to 30%", text: $text).focused($typing).submitLabel(.send).onSubmit { ask(text); text = "" }; Press { ask(text); text = "" } label: { Image(systemName: "arrow.up").font(.headline).foregroundStyle(.black).frame(width: 42, height: 42).background(prefs.accent, in: .circle) }.accessibilityLabel("Send") }
+            HStack { TextField("Ask", text: $text, prompt: hint("Dim the kitchen to 30%")).focused($typing).submitLabel(.send).onSubmit { ask(text); text = "" }; Press { ask(text); text = "" } label: { Image(systemName: "arrow.up").font(.headline).foregroundStyle(.black).frame(width: 42, height: 42).background(prefs.accent, in: .circle) }.accessibilityLabel("Send") }
                 .padding(.leading, 20).padding(.trailing, 7).frame(height: 56).glassEffect(.regular, in: .capsule).padding(.horizontal, 22).padding(.bottom, 10)
         }.frame(maxWidth: 760)
     }
@@ -265,7 +265,7 @@ struct SettingsApp: View {
                 }.card()
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Weather location").font(.title3.bold()); Text(prefs.s.city ?? "Not set").foregroundStyle(.white.opacity(0.8))
-                    TextField("Search a city", text: $city).submitLabel(.search).onSubmit { Task { found = await WeatherStore.search(city) } }.padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule)
+                    TextField("Search a city", text: $city, prompt: hint("Search a city")).submitLabel(.search).onSubmit { Task { found = await WeatherStore.search(city) } }.padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule)
                     ForEach(found) { c in Press { weather.choose(c); found = []; city = "" } label: { Text([c.name, c.admin1, c.country].compactMap { $0 }.joined(separator: ", ")).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading) } }
                     WideButton(title: "Use my location", symbol: "location.fill") { weather.useLocation() }
                 }.card()
@@ -298,8 +298,8 @@ struct ConnectView: View {
             if editing {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Add the Xiaomi Home integration in Home Assistant, then create a long-lived access token at the bottom of your Home Assistant profile’s Security tab.").font(.subheadline).foregroundStyle(.white.opacity(0.85))
-                    TextField("homeassistant.local:8123", text: $url).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule)
-                    SecureField("Access token", text: $token).padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule)
+                    TextField("Address", text: $url, prompt: hint("homeassistant.local:8123")).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule)
+                    SecureField("Access token", text: $token, prompt: hint("Access token")).padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule)
                     WideButton(title: "Connect", prominent: true) {
                         let t = token.trimmingCharacters(in: .whitespacesAndNewlines); guard !t.isEmpty else { return }
                         prefs.s.haURL = url.isEmpty ? "homeassistant.local:8123" : url; Keychain.token = t; token = ""; withAnimation { editing = false }; home.configure(prefs)
@@ -313,7 +313,7 @@ struct ConnectView: View {
         Press(kind: on ? .off : .on, action: f) {
             HStack(spacing: 14) {
                 Image(systemName: s).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white).frame(width: 46, height: 46).background(c.gradient, in: .rect(cornerRadius: 13))
-                VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(u).font(.subheadline).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.leading) }
+                VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(u).font(.subheadline).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
                 Spacer(minLength: 0); Image(systemName: on ? "checkmark.circle.fill" : "plus.circle").font(.title2).contentTransition(.symbolEffect(.replace))
             }.frame(minHeight: 58)
         }.accessibilityAddTraits(on ? .isSelected : [])

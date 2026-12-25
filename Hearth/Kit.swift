@@ -30,6 +30,9 @@ struct WideButton: View {
         }
     }
 }
+/// Placeholder text that stays readable on glass.
+func hint(_ s: String) -> Text { Text(s).foregroundStyle(.white.opacity(0.65)) }
+
 extension View {
     func card(_ r: CGFloat = 28) -> some View { padding(18).frame(maxWidth: .infinity, alignment: .leading).glassEffect(.regular, in: .rect(cornerRadius: r)) }
 }

@@ -310,7 +310,7 @@ struct ReminderList: View {
                     HStack(spacing: 12) { Image(systemName: t.done ? "checkmark.circle.fill" : "circle").font(.title2).contentTransition(.symbolEffect(.replace)); Text(t.title).strikethrough(t.done).opacity(t.done ? 0.6 : 1).multilineTextAlignment(.leading); Spacer(minLength: 0) }.frame(minHeight: 44)
                 }
             }
-            HStack { Image(systemName: "plus.circle.fill").font(.title2); TextField("New reminder", text: $text).submitLabel(.done).onSubmit { let t = text.trimmingCharacters(in: .whitespaces); if !t.isEmpty, day.add(t) { Touch.shared.play(.on); text = "" } } }.frame(minHeight: 44)
+            HStack { Image(systemName: "plus.circle.fill").font(.title2); TextField("New reminder", text: $text, prompt: hint("New reminder")).submitLabel(.done).onSubmit { let t = text.trimmingCharacters(in: .whitespaces); if !t.isEmpty, day.add(t) { Touch.shared.play(.on); text = "" } } }.frame(minHeight: 44)
         } else { Text("Allow Reminders in Settings to see your lists.").foregroundStyle(.white.opacity(0.8)) }
     }
 }

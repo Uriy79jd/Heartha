@@ -94,15 +94,15 @@ struct Choice<T: Hashable>: View {
     var body: some View {
         ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(items, id: \.0) { i in
             Press { withAnimation(.snappy) { value = i.0 } } label: { Text(i.1).font(.headline).foregroundStyle(value == i.0 ? .black : .white).padding(.horizontal, 18).frame(height: 46).background(value == i.0 ? AnyShapeStyle(.white) : AnyShapeStyle(.white.opacity(0.13)), in: .capsule) }.accessibilityAddTraits(value == i.0 ? .isSelected : [])
-        } } }.scrollIndicators(.hidden).scrollClipDisabled()
+        } } }.scrollIndicators(.hidden).clipShape(.capsule)
     }
 }
 struct AccentPicker: View {
     @Environment(Prefs.self) private var prefs
     static let hues = [0.11, 0.03, 0.93, 0.76, 0.58, 0.48, 0.36]
     var body: some View {
-        HStack(spacing: 12) { ForEach(Self.hues, id: \.self) { h in
-            Press { withAnimation(.snappy) { prefs.s.accentHue = h } } label: { Circle().fill(Color(hue: h, saturation: 0.62, brightness: 1)).frame(width: 38, height: 38).padding(4).overlay { Circle().stroke(.white, lineWidth: prefs.s.accentHue == h ? 3 : 0) } }.accessibilityLabel("Color \(Int(h * 100))")
+        HStack(spacing: 0) { ForEach(Self.hues, id: \.self) { h in
+            Press { withAnimation(.snappy) { prefs.s.accentHue = h } } label: { Circle().fill(Color(hue: h, saturation: 0.62, brightness: 1)).frame(maxWidth: 36, maxHeight: 36).padding(4).overlay { Circle().stroke(.white, lineWidth: prefs.s.accentHue == h ? 3 : 0) }.frame(maxWidth: .infinity, minHeight: 46) }.accessibilityLabel("Color \(Int(h * 100))")
         } }
     }
 }
@@ -143,7 +143,7 @@ struct NameField: View {
     @Binding var name: String
     @Environment(Prefs.self) private var prefs
     var body: some View {
-        HStack { TextField("Add a name", text: $name).textContentType(.givenName).submitLabel(.done).onSubmit(add); Press(kind: .on, action: add) { Image(systemName: "plus.circle.fill").font(.title).frame(width: 44, height: 44) }.accessibilityLabel("Add person") }
+        HStack { TextField("Add a name", text: $name, prompt: hint("Add a name")).textContentType(.givenName).submitLabel(.done).onSubmit(add); Press(kind: .on, action: add) { Image(systemName: "plus.circle.fill").font(.title).frame(width: 44, height: 44) }.accessibilityLabel("Add person") }
             .padding(.leading, 18).padding(.trailing, 6).frame(height: 56).background(.white.opacity(0.13), in: .capsule)
     }
     private func add() {

@@ -36,3 +36,24 @@ targets:
       SWIFT_VERSION: "5.0"
       TARGETED_DEVICE_FAMILY: "1,2"
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  HearthUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [HearthUITests]
+    dependencies:
+      - target: Hearth
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: app.hearth.display.uitests
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.0"
+schemes:
+  Hearth:
+    build:
+      targets:
+        Hearth: all
+        HearthUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [HearthUITests]
