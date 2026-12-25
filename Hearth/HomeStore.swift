@@ -115,6 +115,12 @@ enum DeviceCommand { case on(Bool), level(Double), warmth(Double), target(Double
         let (k, raw) = split(s.id)
         Task { do { try await backends[k]?.run(raw) } catch { message = "\(s.name) couldn’t run" } }
     }
+    /// One degree up or down, as shown on screen.
+    func nudge(_ d: Device, _ n: Double) {
+        guard let t = d.target else { return }
+        if !d.isOn { send(.on(true), to: d.id) }
+        send(.target(min(32, max(7, Temp.celsius(Double(Temp.shown(t)) + n)))), to: d.id)
+    }
     func allLights(_ on: Bool) { for d in devices where d.kind == .light && d.isOn != on { send(.on(on), to: d.id) } }
 
     /// Taps on a tile. Doors open only after Face ID or the passcode.

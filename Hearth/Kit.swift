@@ -30,6 +30,20 @@ struct WideButton: View {
         }
     }
 }
+/// Things arrive one after another with a small spring.
+struct Rise: ViewModifier {
+    let index: Int
+    @State private var up = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    init(_ i: Int) { index = i }
+    func body(content: Content) -> some View {
+        content.opacity(up ? 1 : 0).scaleEffect(up ? 1 : 0.82).offset(y: up ? 0 : 18)
+            .onAppear { if still { up = true } else { withAnimation(.spring(duration: 0.5, bounce: 0.32).delay(Double(min(index, 12)) * 0.035)) { up = true } } }
+    }
+}
+
+extension EnvironmentValues { @Entry var insets = EdgeInsets() }
+
 /// Placeholder text that stays readable on glass.
 func hint(_ s: String) -> Text { Text(s).foregroundStyle(.white.opacity(0.65)) }
 

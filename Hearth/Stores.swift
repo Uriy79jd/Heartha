@@ -126,7 +126,11 @@ struct Forecast {
 @MainActor @Observable final class DayStore {
     struct Event: Identifiable { let id: String; let title: String; let start: Date; let end: Date; let allDay: Bool; let color: Color; let place: String? }
     struct Todo: Identifiable { let id: String; let title: String; var done: Bool }
+    /// Coming up in the next two days.
     var events: [Event] = []
+    /// The weeks around the day on screen.
+    var all: [Event] = []
+    private var center = Date()
     var todos: [Todo] = []
     var calendarOK = EKEventStore.authorizationStatus(for: .event) == .fullAccess
     var remindersOK = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
@@ -145,12 +149,20 @@ struct Forecast {
     }
     func refresh() {
         if calendarOK {
-            let a = Calendar.current.startOfDay(for: Date()), b = Calendar.current.date(byAdding: .day, value: 2, to: a)!
-            events = store.events(matching: store.predicateForEvents(withStart: a, end: b, calendars: nil)).filter { $0.endDate > Date() }.sorted { $0.startDate < $1.startDate }.prefix(12).map {
-                Event(id: ($0.eventIdentifier ?? UUID().uuidString) + "\($0.startDate.timeIntervalSince1970)", title: $0.title ?? "Event", start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay, color: Color(cgColor: $0.calendar.cgColor), place: $0.location)
-            }
+            let c = Calendar.current, a = c.startOfDay(for: Date()), b = c.date(byAdding: .day, value: 2, to: a)!
+            events = Array(find(a, b).filter { $0.end > Date() }.prefix(12))
+            all = find(c.date(byAdding: .day, value: -9, to: center)!, c.date(byAdding: .day, value: 9, to: center)!)
         }
-        if remindersOK {
+        if remindersOK { loadReminders() }
+    }
+    func load(around d: Date) { center = d; if calendarOK { let c = Calendar.current; all = find(c.date(byAdding: .day, value: -9, to: d)!, c.date(byAdding: .day, value: 9, to: d)!) } }
+    private func find(_ a: Date, _ b: Date) -> [Event] {
+        store.events(matching: store.predicateForEvents(withStart: a, end: b, calendars: nil)).sorted { $0.startDate < $1.startDate }.map {
+                Event(id: ($0.eventIdentifier ?? UUID().uuidString) + "\($0.startDate.timeIntervalSince1970)", title: $0.title ?? "Event", start: $0.startDate, end: $0.endDate, allDay: $0.isAllDay, color: Color(cgColor: $0.calendar.cgColor), place: $0.location)
+        }
+    }
+    private func loadReminders() {
+        do {
             store.fetchReminders(matching: store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)) { [weak self] r in
                 let list = r ?? []
                 Task { @MainActor in

@@ -4,15 +4,18 @@ struct AppHost: View {
     let app: AppID
     @Environment(Nav.self) private var nav
     @Environment(MusicStore.self) private var music
+    @Environment(GlassStore.self) private var glass
+    @Environment(\.insets) private var insets
     var body: some View {
         ZStack {
-            if app == .music, let a = music.art { Color.black.overlay { Image(uiImage: a).resizable().scaledToFill().blur(radius: 70).opacity(0.7) }.clipped().ignoresSafeArea() }
+            if app == .music { Color.black.overlay { Artwork(image: glass.now == nil ? music.art : nil, url: glass.now?.artURL, radius: 0).scaledToFill().scaleEffect(1.3).blur(radius: 80).opacity(0.75) }.overlay(.black.opacity(0.25)).clipped().ignoresSafeArea() }
             else { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.3)).ignoresSafeArea() }
             VStack(spacing: 0) {
-                HStack { Text(app.title).font(.largeTitle.bold()); Spacer(); RoundButton(symbol: "xmark", label: "Close") { nav.back() } }.padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 4)
+                HStack { Text(app == .music && glass.installed ? "Glass Music" : app.title).font(.title.bold()); Spacer(); RoundButton(symbol: "xmark", label: "Close") { nav.back() } }.padding(.leading, max(22, insets.leading)).padding(.trailing, max(22, insets.trailing)).padding(.top, insets.top + 10).padding(.bottom, 4)
                 switch app {
                 case .library: LibraryApp()
                 case .music: MusicApp()
+                case .notes: NotesApp()
                 case .timers: TimersApp()
                 case .cook: CookApp()
                 case .ask: AskApp()
@@ -30,55 +33,26 @@ struct LibraryApp: View {
     @State private var q = ""
     private struct Item: Identifiable { let id: String; let symbol: String; let color: Color; let go: @MainActor (Nav) -> Void }
     private var groups: [(String, [Item])] {
-        [("Home", [.init(id: "Controls", symbol: "house.fill", color: .orange) { $0.go(.home) }, .init(id: "Cameras", symbol: "web.camera.fill", color: .gray) { $0.open(.cameras) }, .init(id: "Ask", symbol: "sparkle.magnifyingglass", color: .indigo) { $0.open(.ask) }]),
+        [("Home", [.init(id: "Controls", symbol: "house.fill", color: .orange) { $0.go(.home) }, .init(id: "Widgets", symbol: "rectangle.3.group.fill", color: .purple) { n in n.go(.widgets) }, .init(id: "Cameras", symbol: "web.camera.fill", color: .gray) { $0.open(.cameras) }, .init(id: "Ask", symbol: "sparkle.magnifyingglass", color: .indigo) { $0.open(.ask) }]),
          ("Listen and cook", [.init(id: "Music", symbol: "music.note", color: Color(red: 0.26, green: 0.58, blue: 0.96)) { $0.open(.music) }, .init(id: "Recipes", symbol: "frying.pan.fill", color: .red) { $0.open(.cook) }, .init(id: "Timers", symbol: "timer", color: .yellow) { $0.open(.timers) }]),
-         ("Your day", [.init(id: "Today", symbol: "calendar", color: .pink) { $0.go(.today) }, .init(id: "Reminders", symbol: "checklist", color: .blue) { $0.open(.reminders) }, .init(id: "Weather", symbol: "cloud.sun.fill", color: .cyan) { $0.go(.weather) }, .init(id: "Photos", symbol: "photo.fill", color: .green) { $0.go(.photos) }, .init(id: "Settings", symbol: "gear", color: Color(white: 0.45)) { $0.open(.settings) }])]
+         ("Your day", [.init(id: "Today", symbol: "calendar", color: .pink) { $0.go(.today) }, .init(id: "Notes", symbol: "note.text", color: .brown) { $0.open(.notes) }, .init(id: "Reminders", symbol: "checklist", color: .blue) { $0.open(.reminders) }, .init(id: "Weather", symbol: "cloud.sun.fill", color: .cyan) { $0.go(.weather) }, .init(id: "Photos", symbol: "photo.fill", color: .green) { $0.go(.photos) }, .init(id: "Settings", symbol: "gear", color: Color(white: 0.45)) { $0.open(.settings) }])]
     }
     var body: some View {
         PageScroll {
             HStack { Image(systemName: "magnifyingglass"); TextField("Search", text: $q, prompt: hint("Search")).autocorrectionDisabled() }.padding(.horizontal, 18).frame(height: 50).glassEffect(.regular, in: .capsule)
-            ForEach(groups, id: \.0) { g in
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 236), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) { ForEach(groups, id: \.0) { g in
                 let a = g.1.filter { q.isEmpty || $0.id.localizedCaseInsensitiveContains(q) }
                 if !a.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(g.0).font(.title3.bold())
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 8)], spacing: 16) { ForEach(a) { i in
-                            Press { i.go(nav) } label: { VStack(spacing: 7) { Image(systemName: i.symbol).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white).frame(width: 64, height: 64).background(i.color.gradient, in: .rect(cornerRadius: 17)).glassEffect(.clear, in: .rect(cornerRadius: 17)); Text(i.id).font(.footnote.weight(.medium)).lineLimit(1) } }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 4)], spacing: 14) { ForEach(Array(a.enumerated()), id: \.element.id) { k, i in
+                            Press { i.go(nav) } label: { VStack(spacing: 7) { Image(systemName: i.symbol).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white).frame(width: 60, height: 60).background(i.color.gradient, in: .rect(cornerRadius: 16)).glassEffect(.clear, in: .rect(cornerRadius: 16)); Text(i.id).font(.footnote.weight(.medium)).lineLimit(1) } }.modifier(Rise(k))
                         } }
                     }.card()
                 }
-            }
+            } }
         }
     }
-}
-
-struct MusicApp: View {
-    @Environment(MusicStore.self) private var m
-    @State private var scrub: Double?
-    var body: some View {
-        PageScroll {
-            if !m.allowed {
-                VStack(alignment: .leading, spacing: 14) { Text("See what’s playing").font(.title3.bold()); Text("Hearth can show and control the Music app on this device.").foregroundStyle(.white.opacity(0.85)); WideButton(title: "Connect Music", symbol: "music.note", prominent: true) { Task { await m.connect() } } }.card()
-            } else {
-                VStack(spacing: 18) {
-                    Group { if let a = m.art { Image(uiImage: a).resizable().scaledToFit() } else { RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.12)).aspectRatio(1, contentMode: .fit).overlay { Image(systemName: "music.note").font(.system(size: 80)).opacity(0.6) } } }
-                        .clipShape(.rect(cornerRadius: 22)).frame(maxWidth: 380).scaleEffect(m.playing ? 1 : 0.86).shadow(color: .black.opacity(0.35), radius: 26, y: 16).animation(.spring(duration: 0.5, bounce: 0.3), value: m.playing)
-                    VStack(spacing: 4) { Text(m.title ?? "Nothing playing").font(.title2.bold()).lineLimit(1); Text(m.artist ?? "Start something in Music").font(.title3).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
-                    if m.length > 0 {
-                        VStack(spacing: 4) {
-                            Slider(value: Binding(get: { scrub ?? min(m.time, m.length) }, set: { scrub = $0 }), in: 0...m.length) { e in if !e, let s = scrub { m.seek(s); scrub = nil } }.tint(.white).accessibilityLabel("Song position")
-                            HStack { Text(clock(scrub ?? m.time)); Spacer(); Text("-" + clock(m.length - (scrub ?? m.time))) }.font(.footnote.monospacedDigit()).foregroundStyle(.white.opacity(0.75))
-                        }
-                    }
-                    HStack { key("backward.fill", "Previous", 30) { m.back() }; key(m.playing ? "pause.fill" : "play.fill", "Play or pause", 46) { m.toggle() }; key("forward.fill", "Next", 30) { m.next() } }
-                    HStack(spacing: 12) { Image(systemName: "speaker.fill"); SystemVolume().frame(height: 34) }.foregroundStyle(.white.opacity(0.75))
-                }.frame(maxWidth: 440).frame(maxWidth: .infinity)
-            }
-            if m.hasGlassMusic { WideButton(title: "Open Glass Music", symbol: "arrow.up.forward.app.fill") { m.openGlassMusic() }.frame(maxWidth: 440).frame(maxWidth: .infinity) }
-        }
-        .task { while !Task.isCancelled { m.tick(); try? await Task.sleep(for: .seconds(0.5)) } }
-    }
-    private func key(_ s: String, _ l: String, _ z: CGFloat, _ f: @escaping () -> Void) -> some View { Press(action: f) { Image(systemName: s).font(.system(size: z)).contentTransition(.symbolEffect(.replace)).frame(maxWidth: .infinity, minHeight: 72) }.accessibilityLabel(l) }
 }
 
 struct TimersApp: View {
@@ -88,6 +62,7 @@ struct TimersApp: View {
     private var minutes: Int { max(1, Int((v * 60).rounded())) }
     var body: some View {
         PageScroll {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
             ForEach(timers.list) { t in
                 HStack(spacing: 12) {
                     TimelineView(.periodic(from: .now, by: 0.25)) { x in
@@ -101,12 +76,13 @@ struct TimersApp: View {
                     RoundButton(symbol: "xmark", label: "Cancel", kind: .off) { withAnimation(.snappy) { timers.remove(t) } }
                 }.card()
             }
-            VStack(spacing: 14) {
-                Text("\(minutes) min").font(.system(size: 76, weight: .medium, design: .rounded)).contentTransition(.numericText()).frame(maxWidth: .infinity)
-                BarSlider(value: $v, symbol: "timer", label: "Slide to set", fill: AnyShapeStyle(prefs.accent.gradient), steps: 60)
+            VStack(spacing: 10) {
+                Text("\(minutes) min").font(.system(size: 58, weight: .medium, design: .rounded)).contentTransition(.numericText()).frame(maxWidth: .infinity)
+                BarSlider(value: $v, symbol: "timer", label: "Slide to set", fill: AnyShapeStyle(prefs.accent.gradient), steps: 60, height: 60)
                 Choice(items: [1, 3, 5, 10, 15, 20, 30, 45].map { ($0, "\($0) min") }, value: Binding(get: { minutes }, set: { v = Double($0) / 60 }))
                 WideButton(title: "Start", prominent: true) { withAnimation(.snappy) { timers.add(Double(minutes) * 60) } }
-            }.card(34)
+            }.card(30)
+            }
         }
     }
 }
@@ -120,6 +96,7 @@ struct CookApp: View {
     @State private var open: Recipe?
     @State private var step: Int?
     @State private var have = Set<String>()
+    @Environment(\.insets) private var insets
     static let all: [Recipe] = [
         .init(id: "Lemony White Bean Soup", meta: "35 min, serves 4", symbol: "fork.knife", color: .orange, items: ["2 tbsp olive oil", "1 onion, diced", "3 garlic cloves, sliced", "2 cans white beans, drained", "4 cups vegetable stock", "4 handfuls of kale", "1 lemon", "Salt and pepper"], steps: [("Warm the oil in a pot over medium heat. Cook the onion with a pinch of salt until soft.", 8), ("Stir in the garlic until it smells good.", 1), ("Add the beans and stock. Simmer gently.", 15), ("Mash a third of the beans against the pot, then add the kale.", 4), ("Squeeze in the lemon, season, and serve.", 0)]),
         .init(id: "Buttermilk Pancakes", meta: "25 min, serves 3", symbol: "frying.pan.fill", color: .brown, items: ["1½ cups flour", "2 tbsp sugar", "1½ tsp baking powder", "½ tsp baking soda", "½ tsp salt", "1½ cups buttermilk", "1 egg", "3 tbsp melted butter"], steps: [("Whisk the dry ingredients in a wide bowl.", 0), ("Whisk the buttermilk, egg and butter, then fold them into the dry mix. Lumps are fine.", 0), ("Rest the batter while the pan heats over medium.", 5), ("Pour ¼ cup rounds. Flip when bubbles pop and stay open.", 2), ("Cook the second side until golden and set in the middle.", 1)]),
@@ -127,7 +104,7 @@ struct CookApp: View {
     ]
     var body: some View {
         if let r = open, let s = step { cooking(r, s) } else if let r = open { detail(r) } else {
-            PageScroll { LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) { ForEach(Self.all) { r in Press { withAnimation(.snappy) { open = r } } label: { cover(r) } } } }
+            PageScroll { LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 12)], spacing: 12) { ForEach(Self.all) { r in Press { withAnimation(.snappy) { open = r } } label: { cover(r) } } } }
         }
     }
     private func cover(_ r: Recipe) -> some View {
@@ -139,8 +116,9 @@ struct CookApp: View {
     }
     private func detail(_ r: Recipe) -> some View {
         PageScroll {
-            cover(r)
-            HStack(spacing: 10) { WideButton(title: "Start cooking", symbol: "play.fill", prominent: true) { withAnimation(.snappy) { step = 0 } }; WideButton(title: "All recipes") { withAnimation(.snappy) { open = nil } } }
+            HStack(alignment: .top, spacing: 18) {
+            VStack(spacing: 12) { cover(r)
+            HStack(spacing: 10) { WideButton(title: "Start cooking", symbol: "play.fill", prominent: true) { withAnimation(.snappy) { step = 0 } }; WideButton(title: "All recipes") { withAnimation(.snappy) { open = nil } } } }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Ingredients").font(.title3.bold())
                 ForEach(r.items, id: \.self) { i in
@@ -151,6 +129,7 @@ struct CookApp: View {
                     }
                 }
             }.card()
+            }
         }
     }
     private func cooking(_ r: Recipe, _ s: Int) -> some View {
@@ -161,7 +140,7 @@ struct CookApp: View {
             if r.steps[s].1 > 0 { WideButton(title: "Start \(r.steps[s].1) min timer", symbol: "timer") { timers.add(Double(r.steps[s].1) * 60, r.id) } }
             Spacer()
             HStack(spacing: 10) { WideButton(title: s == 0 ? "Ingredients" : "Back") { withAnimation(.snappy) { step = s == 0 ? nil : s - 1 } }; WideButton(title: s == r.steps.count - 1 ? "Finish" : "Next", prominent: true) { withAnimation(.snappy) { if s == r.steps.count - 1 { step = nil; open = nil } else { step = s + 1 } } } }
-        }.padding(22).frame(maxWidth: 760)
+        }.padding(.leading, max(22, insets.leading)).padding(.trailing, max(22, insets.trailing)).padding(.top, 8).padding(.bottom, max(16, insets.bottom))
     }
 }
 
@@ -172,7 +151,7 @@ struct CamerasApp: View {
         PageScroll {
             if home.cameras.isEmpty { VStack(alignment: .leading, spacing: 8) { Text("No cameras yet").font(.title3.bold()); Text("Cameras from Apple Home and Home Assistant show up here.").foregroundStyle(.white.opacity(0.85)) }.card() }
             if let o = open { CameraTile(cam: o, live: true).id(o.id); WideButton(title: "All cameras") { withAnimation { open = nil } } }
-            else { LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 12)], spacing: 12) { ForEach(home.cameras) { c in Press { withAnimation { open = c } } label: { CameraTile(cam: c) } } } }
+            else { LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 12)], spacing: 12) { ForEach(home.cameras) { c in Press { withAnimation { open = c } } label: { CameraTile(cam: c) } } } }
         }
     }
 }
@@ -186,6 +165,7 @@ struct AskApp: View {
     @State private var text = ""
     @State private var log: [(Bool, String)] = []
     @FocusState private var typing: Bool
+    @Environment(\.insets) private var insets
     var body: some View {
         VStack(spacing: 12) {
             ScrollView {
@@ -200,7 +180,7 @@ struct AskApp: View {
             ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(["Turn off all lights", "Timer for 10 minutes", "Is the door locked?", "What’s the weather?"], id: \.self) { q in Press { ask(q) } label: { Text(q).font(.headline).padding(.horizontal, 16).frame(height: 44).glassEffect(.regular.interactive(), in: .capsule) } } }.padding(.horizontal, 22) }.scrollIndicators(.hidden)
             HStack { TextField("Ask", text: $text, prompt: hint("Dim the kitchen to 30%")).focused($typing).submitLabel(.send).onSubmit { ask(text); text = "" }; Press { ask(text); text = "" } label: { Image(systemName: "arrow.up").font(.headline).foregroundStyle(.black).frame(width: 42, height: 42).background(prefs.accent, in: .circle) }.accessibilityLabel("Send") }
                 .padding(.leading, 20).padding(.trailing, 7).frame(height: 56).glassEffect(.regular, in: .capsule).padding(.horizontal, 22).padding(.bottom, 10)
-        }.frame(maxWidth: 760)
+        }.padding(.leading, insets.leading).padding(.trailing, insets.trailing).padding(.bottom, 4)
     }
     private func ask(_ s: String) {
         let q = s.trimmingCharacters(in: .whitespacesAndNewlines); guard !q.isEmpty else { return }
@@ -255,7 +235,7 @@ struct SettingsApp: View {
     var body: some View {
         @Bindable var prefs = prefs
         PageScroll {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 14, alignment: .top)], alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 12, alignment: .top)], alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 12) { Text("Your home").font(.title3.bold()); TextField("Home name", text: $prefs.s.homeName).padding(.horizontal, 16).frame(height: 50).background(.white.opacity(0.12), in: .capsule); ConnectView() }.card()
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Touch").font(.title3.bold())
@@ -271,7 +251,7 @@ struct SettingsApp: View {
                 }.card()
                 VStack(alignment: .leading, spacing: 12) {
                     Text("This display").font(.title3.bold())
-                    WideButton(title: "Customize", symbol: "paintpalette.fill") { nav.customize = true }
+                    WideButton(title: "Edit screens", symbol: "paintpalette.fill") { nav.show { $0.customize = true } }
                     if photos.count > 0 { WideButton(title: "Remove \(photos.count) photos", symbol: "photo") { photos.removeAll() } }
                     WideButton(title: "Set up again", symbol: "arrow.counterclockwise") { confirm = true }
                 }.card()

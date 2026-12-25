@@ -94,6 +94,16 @@ struct KitchenTimer: Codable, Identifiable, Equatable {
     func left(_ now: Date) -> Double { pausedLeft ?? max(0, end.timeIntervalSince(now)) }
 }
 
+enum Page: String, Codable, CaseIterable, Identifiable { case weather, today, clock, home, widgets, cameras, photos
+    var id: String { rawValue }
+    var title: String { self == .home ? "Controls" : rawValue.capitalized }
+    var symbol: String { switch self { case .weather: "cloud.sun.fill"; case .today: "calendar"; case .clock: "clock.fill"; case .home: "house.fill"; case .widgets: "rectangle.3.group.fill"; case .cameras: "web.camera.fill"; case .photos: "photo.fill" } }
+}
+enum WidgetKind: String, Codable, CaseIterable, Identifiable { case clock, weather, lights, heating, next, reminders, notes, music, timer, scene, photo
+    var id: String { rawValue }
+    var title: String { switch self { case .next: "Next event"; case .scene: "Scene"; default: rawValue.capitalized } }
+    var symbol: String { switch self { case .clock: "clock.fill"; case .weather: "cloud.sun.fill"; case .lights: "lightbulb.fill"; case .heating: "thermometer.medium"; case .next: "calendar"; case .reminders: "checklist"; case .notes: "note.text"; case .music: "music.note"; case .timer: "timer"; case .scene: "sparkles"; case .photo: "photo.fill" } }
+}
 enum ClockStyle: String, Codable, CaseIterable { case rounded, serif, wide, hands
     var title: String { switch self { case .rounded: "Rounded"; case .serif: "Serif"; case .wide: "Wide"; case .hands: "Hands" } }
 }
@@ -110,11 +120,22 @@ enum Backdrop: String, Codable, CaseIterable { case sky, coral, forest, ocean, g
         var hidden: Set<String> = [], order: [String] = []
         var city: String?, lat: Double?, lon: Double?
         var timers: [KitchenTimer] = [], photos: [String] = [], cityZone: String?
+        var pages: [Page] = [.weather, .today, .clock, .home, .widgets, .photos]
+        var widgets: [WidgetKind] = [.clock, .weather, .lights, .heating, .next]
     }
     var s: Saved { didSet { save() } }
     var saves = true
     init() {
-        if let d = UserDefaults.standard.data(forKey: "prefs"), let v = try? JSONDecoder().decode(Saved.self, from: d) { s = v } else { s = Saved() }
+        // Lay what was saved over the defaults, so an update that adds a setting keeps everything else.
+        var v = Saved()
+        if let d = UserDefaults.standard.data(forKey: "prefs"), let old = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+           let base = try? JSONEncoder().encode(Saved()), var all = try? JSONSerialization.jsonObject(with: base) as? [String: Any] {
+            all.merge(old) { $1 }
+            if let m = try? JSONSerialization.data(withJSONObject: all), let r = try? JSONDecoder().decode(Saved.self, from: m) { v = r }
+        }
+        if !v.pages.contains(.clock) { v.pages.insert(.clock, at: 0) }
+        while v.widgets.count < 5 { v.widgets.append(.clock) }
+        s = v
     }
     private func save() { if saves, let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: "prefs") } }
     var accent: Color { Color(hue: s.accentHue, saturation: 0.62, brightness: 1) }

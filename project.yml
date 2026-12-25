@@ -11,6 +11,7 @@ targets:
       path: Hearth.entitlements
       properties:
         com.apple.developer.homekit: true
+        com.apple.security.application-groups: [group.com.example.glassmusic]
     info:
       path: Info.plist
       properties:
@@ -20,8 +21,9 @@ targets:
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         LSApplicationQueriesSchemes: [glassmusic]
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSHomeKitUsageDescription: Hearth shows and controls your lights, locks, heating and scenes.
