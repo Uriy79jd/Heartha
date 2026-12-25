@@ -43,7 +43,7 @@ struct AppIcon: View {
             }
         case .notes:
             ZStack {
-                RoundedRectangle(cornerRadius: p(0.07), style: .continuous).fill(white).frame(width: p(0.5), height: p(0.6)).overlay { VStack(alignment: .leading, spacing: p(0.07)) { ForEach([0.32, 0.32, 0.2], id: \.self) { w in Capsule().fill(Color(hex: 0xC9CDD6)).frame(width: p(w), height: p(0.035)) } }.offset(x: p(-0.02), y: p(-0.05)) }.rotationEffect(.degrees(-7)).shadow(color: .black.opacity(0.2), radius: p(0.04), y: p(0.03))
+                RoundedRectangle(cornerRadius: p(0.07), style: .continuous).fill(white).frame(width: p(0.5), height: p(0.6)).overlay { VStack(alignment: .leading, spacing: p(0.07)) { ForEach([0.33, 0.32, 0.2], id: \.self) { w in Capsule().fill(Color(hex: 0xC9CDD6)).frame(width: p(w), height: p(0.035)) } }.offset(x: p(-0.02), y: p(-0.05)) }.rotationEffect(.degrees(-7)).shadow(color: .black.opacity(0.2), radius: p(0.04), y: p(0.03))
                 Image(systemName: "pencil").font(.system(size: p(0.38), weight: .bold)).foregroundStyle(LinearGradient(colors: [Color(hex: 0xFF8A4A), Color(hex: 0xD9482B)], startPoint: .top, endPoint: .bottom)).offset(x: p(0.17), y: p(0.13)).shadow(color: .black.opacity(0.2), radius: p(0.02), y: p(0.02))
             }
         case .reminders:

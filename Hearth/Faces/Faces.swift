@@ -93,7 +93,7 @@ struct TileFace: View {
         Group {
             if small { HStack(spacing: 12) { picture; words; Spacer(minLength: 0) }.padding(.horizontal, 16).frame(maxHeight: .infinity) }
             else { VStack(alignment: .leading, spacing: 0) { picture; Spacer(minLength: 0); words }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) }
-        }.foregroundStyle(lit ? .black : Color.ink).panel(small ? 26 : 30, fill: lit ? .white.opacity(0.94) : nil, press: true)
+        }.foregroundStyle(lit ? .black : Color.ink).panel(small ? 26 : 30, fill: lit ? Color.white.opacity(0.94) : nil, press: true)
     }
     private var picture: some View { Image(systemName: icon).font(.system(size: small ? 17 : 20, weight: .medium)).foregroundStyle(lit ? .white : Color.ink).contentTransition(.symbolEffect(.replace)).frame(width: small ? 38 : 46, height: small ? 38 : 46).background(lit ? tint : .raised, in: .circle) }
     private var words: some View { VStack(alignment: .leading, spacing: 2) { Text(title).font(small ? .subheadline.weight(.semibold) : .headline).lineLimit(1).minimumScaleFactor(0.75); Text(under).font(small ? .footnote : .subheadline).opacity(0.62).lineLimit(1).contentTransition(.numericText()) } }
