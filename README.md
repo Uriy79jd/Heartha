@@ -1,6 +1,6 @@
 # Hearth
 
-A smart home display for iPhone and iPad, in SwiftUI for iOS 26 and later.
+A smart home display for iPhone and iPad, for landscape, in SwiftUI for iOS 26 and later.
 
 - Swipe sideways between Weather, Today, Clock, Controls and Photos
 - Pull down from the top right for the control panel

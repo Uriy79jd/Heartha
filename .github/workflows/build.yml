@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: build
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -11,8 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: xcode-27, out: build-output }
-          - { mac: macos-26, out: build-output-26 }
+          - { mac: xcode-27, out: build-output, job: pictures }
+          - { mac: macos-26, out: build-output-26, job: moves }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
@@ -47,12 +50,12 @@ jobs:
           xcrun simctl status_bar $UD override --time 10:09 || true
           xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
           mkdir -p shots
-          for S in setup0 setup3 setup6 clock home widgets weather today photos cameras library music notes timers cook ask settings panel device customize; do
+          if [ "${{ matrix.job }}" = pictures ]; then for S in welcome0 welcome3 welcome5 welcome6 clock-light clock-dark home-light home-dark widgets-light calendar-light calendar-dark weather photos-light app.library-light app.library-dark app.music app.notes-light app.timers-dark app.recipes-light app.ask-dark app.settings-light app.reminders-dark panel-light panel-dark device-light edit-dark; do
             xcrun simctl terminate $UD app.hearth.display 2>/dev/null || true
-            xcrun simctl launch $UD app.hearth.display -shot $S; sleep 8
+            xcrun simctl launch $UD app.hearth.display -scene $S; sleep 6
             xcrun simctl io $UD screenshot --type=jpeg shots/$S.jpg
-          done
-          xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim 2>&1 | grep -E "error:|Test Case|TEST EXECUTE" | tee -a uitest.txt || true
+          done; fi
+          [ "${{ matrix.job }}" = moves ] && xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim 2>&1 | grep -E "error:|Test Case|TEST EXECUTE" | tee -a uitest.txt || true
           for f in shots/*.jpg; do sips -Z 1100 "$f" >/dev/null; done
           cp ~/Library/Logs/DiagnosticReports/Hearth* shots/ 2>/dev/null || true
       - name: Publish results
