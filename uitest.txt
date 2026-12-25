@@ -1,0 +1,23 @@
+** TEST BUILD SUCCEEDED **
+Test Case '-[HearthUITests.Moves testAppsOpen]' started.
+TIMING Music 8s
+TIMING Recipes 7s
+TIMING Timers 8s
+TIMING Calendar 7s
+TIMING Settings 7s
+Test Case '-[HearthUITests.Moves testAppsOpen]' passed (63.126 seconds).
+Test Case '-[HearthUITests.Moves testLeftEdgeHold]' started.
+Test Case '-[HearthUITests.Moves testLeftEdgeHold]' passed (28.213 seconds).
+Test Case '-[HearthUITests.Moves testMusicChoice]' started.
+Test Case '-[HearthUITests.Moves testMusicChoice]' passed (30.879 seconds).
+Test Case '-[HearthUITests.Moves testPullDowns]' started.
+Test Case '-[HearthUITests.Moves testPullDowns]' passed (31.412 seconds).
+Test Case '-[HearthUITests.Moves testRearrange]' started.
+Test Case '-[HearthUITests.Moves testRearrange]' passed (41.387 seconds).
+Test Case '-[HearthUITests.Moves testSidewaysAndBack]' started.
+Test Case '-[HearthUITests.Moves testSidewaysAndBack]' passed (25.398 seconds).
+Test Case '-[HearthUITests.Moves testSwipeUp]' started.
+Test Case '-[HearthUITests.Moves testSwipeUp]' passed (27.675 seconds).
+Test Case '-[HearthUITests.Moves testTiles]' started.
+Test Case '-[HearthUITests.Moves testTiles]' passed (32.304 seconds).
+** TEST EXECUTE SUCCEEDED **
