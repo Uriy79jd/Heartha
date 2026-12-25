@@ -14,7 +14,7 @@ struct GlassNow: Codable, Equatable {
 
     func start() {
         // Sideloading tools can rename the group, so look for any that Glass Music would use.
-        for g in ["group.com.example.glassmusic"] where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: g) != nil { box = UserDefaults(suiteName: g); break }
+        for g in Signing.groups + ["group.com.example.glassmusic"] where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: g) != nil { box = UserDefaults(suiteName: g); break }
         Task { while !Task.isCancelled { refresh(); try? await Task.sleep(for: .seconds(2)) } }
     }
     func refresh() {

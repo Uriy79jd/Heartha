@@ -1,6 +1,25 @@
 import HomeKit
 import SwiftUI
 
+/// Reads the profile the app was signed with.
+enum Signing {
+    /// nil when there is no profile to read, as in the simulator.
+    static let allowsHomeKit: Bool? = {
+        guard let u = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"), let d = try? Data(contentsOf: u),
+              let a = d.range(of: Data("<?xml".utf8)), let b = d.range(of: Data("</plist>".utf8)), a.lowerBound < b.upperBound,
+              let p = try? PropertyListSerialization.propertyList(from: d[a.lowerBound..<b.upperBound], format: nil) as? [String: Any],
+              let e = p["Entitlements"] as? [String: Any] else { return nil }
+        return e["com.apple.developer.homekit"] != nil
+    }()
+    static let groups: [String] = {
+        guard let u = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"), let d = try? Data(contentsOf: u),
+              let a = d.range(of: Data("<?xml".utf8)), let b = d.range(of: Data("</plist>".utf8)), a.lowerBound < b.upperBound,
+              let p = try? PropertyListSerialization.propertyList(from: d[a.lowerBound..<b.upperBound], format: nil) as? [String: Any],
+              let e = p["Entitlements"] as? [String: Any] else { return [] }
+        return e["com.apple.security.application-groups"] as? [String] ?? []
+    }()
+}
+
 @MainActor final class HomeKitBackend: NSObject, HomeBackend, HMHomeManagerDelegate, HMAccessoryDelegate, HMHomeDelegate {
     let title = "Apple Home"
     var state = "Connecting"
@@ -15,10 +34,34 @@ import SwiftUI
     private(set) var cameraProfiles: [String: HMCameraProfile] = [:]
     private var read = Set<UUID>()
 
-    func start() { manager = HMHomeManager(); manager?.delegate = self }
-    func stop() { manager?.delegate = nil; manager = nil }
+    private var watchdog: Task<Void, Never>?
+    private var answered = false
 
-    func homeManagerDidUpdateHomes(_ manager: HMHomeManager) { load() }
+    /// iOS never answers when the app was signed without HomeKit, so check first and never wait forever.
+    func start() {
+        if Signing.allowsHomeKit == false {
+            state = "Hearth was installed without its Apple Home permission. Reinstall it with a tool that keeps HomeKit, or use Home Assistant."
+            changed?(); return
+        }
+        connect()
+    }
+    private func connect() {
+        manager = HMHomeManager(); manager?.delegate = self
+        watchdog?.cancel()
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard let self, !Task.isCancelled, !self.answered else { return }
+            let s = self.manager?.authorizationStatus ?? []
+            if s.contains(.restricted) { self.state = "Apple Home is restricted on this device" }
+            else if s.contains(.determined), !s.contains(.authorized) { self.state = "Turn on Home Data for Hearth in Settings, Privacy" }
+            else if s.contains(.authorized) { self.state = "Apple Home is slow to answer. Still trying"; self.load() }
+            else { self.state = "Apple Home isn’t answering. The app that installed Hearth probably removed its HomeKit permission." }
+            self.changed?()
+        }
+    }
+    func stop() { watchdog?.cancel(); manager?.delegate = nil; manager = nil }
+
+    func homeManagerDidUpdateHomes(_ manager: HMHomeManager) { answered = true; load() }
     func homeManager(_ manager: HMHomeManager, didUpdate status: HMHomeManagerAuthorizationStatus) {
         if !status.contains(.authorized), status.contains(.determined) { state = "Allow Home Data for Hearth in Settings"; isReady = false; changed?() } else { load() }
     }

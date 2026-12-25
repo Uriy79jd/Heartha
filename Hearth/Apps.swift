@@ -31,6 +31,7 @@ struct AppHost: View {
 struct LibraryApp: View {
     @Environment(Nav.self) private var nav
     @State private var q = ""
+    @State private var spots: [String: CGRect] = [:]
     private struct Item: Identifiable { let id: String; let symbol: String; let color: Color; let go: @MainActor (Nav) -> Void }
     private var groups: [(String, [Item])] {
         [("Home", [.init(id: "Controls", symbol: "house.fill", color: .orange) { $0.go(.home) }, .init(id: "Widgets", symbol: "rectangle.3.group.fill", color: .purple) { n in n.go(.widgets) }, .init(id: "Cameras", symbol: "web.camera.fill", color: .gray) { $0.open(.cameras) }, .init(id: "Ask", symbol: "sparkle.magnifyingglass", color: .indigo) { $0.open(.ask) }]),
@@ -46,7 +47,7 @@ struct LibraryApp: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(g.0).font(.title3.bold())
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 4)], spacing: 14) { ForEach(Array(a.enumerated()), id: \.element.id) { k, i in
-                            Press { i.go(nav) } label: { VStack(spacing: 7) { Image(systemName: i.symbol).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white).frame(width: 60, height: 60).background(i.color.gradient, in: .rect(cornerRadius: 16)).glassEffect(.clear, in: .rect(cornerRadius: 16)); Text(i.id).font(.footnote.weight(.medium)).lineLimit(1) } }.modifier(Rise(k))
+                            Press { nav.launch(from: spots[i.id] ?? .zero, i.go) } label: { VStack(spacing: 7) { Image(systemName: i.symbol).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white).frame(width: 60, height: 60).background(i.color.gradient, in: .rect(cornerRadius: 16)).glassEffect(.clear, in: .rect(cornerRadius: 16)); Text(i.id).font(.footnote.weight(.medium)).lineLimit(1) } }.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spots[i.id] = $0 }.modifier(Rise(k))
                         } }
                     }.card()
                 }

@@ -23,7 +23,7 @@ struct RootView: View {
                 .scaleEffect(nav.app != nil ? 0.92 : 1 - lift * 0.0006).opacity(nav.app != nil ? 0 : 1).allowsHitTesting(nav.app == nil && !nav.ambient)
                 .accessibilityHidden(nav.app != nil)
                 edgeGlow
-                if let a = nav.app { AppHost(app: a).transition(.scale(scale: 0.86).combined(with: .opacity)).zIndex(2) }
+                if let a = nav.app { AppHost(app: a).id(a).clipShape(.rect(cornerRadius: 44)).transition(.asymmetric(insertion: .scale(scale: a == .library ? 0.9 : 0.12, anchor: a == .library ? .bottom : nav.origin).combined(with: .opacity), removal: .scale(scale: 0.86).combined(with: .opacity))).zIndex(2) }
                 if nav.panel || nav.side { Color.black.opacity(0.3).onTapGesture { nav.back() }.accessibilityLabel("Close").zIndex(3) }
                 if nav.panel {
                     ControlPanel().frame(maxWidth: 660).padding(.top, i.top + 10).padding(.trailing, max(12, i.trailing)).padding(.leading, max(12, i.leading)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)

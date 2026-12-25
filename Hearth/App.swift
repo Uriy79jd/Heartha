@@ -66,11 +66,17 @@ enum AppID: String, Identifiable { case library, music, timers, cook, ask, setti
     var customize = false
     var people = false
     var ambient = false
+    /// Where the tapped icon sat, so the app can grow out of it.
+    var origin = UnitPoint.center
 
     var side: Bool { device != nil || customize || people }
     func closeSide() { withAnimation(.spring(duration: 0.4, bounce: 0.12)) { device = nil; customize = false; people = false } }
     func show(_ f: (Nav) -> Void) { withAnimation(.spring(duration: 0.42, bounce: 0.16)) { panel = false; device = nil; customize = false; people = false; f(self) } }
     func open(_ a: AppID) { withAnimation(.spring(duration: 0.42, bounce: 0.18)) { panel = false; app = a } }
+    func launch(from r: CGRect, _ f: (Nav) -> Void) {
+        let s = UIScreen.main.bounds.size
+        origin = r == .zero ? .center : UnitPoint(x: r.midX / max(1, s.width), y: r.midY / max(1, s.height)); f(self)
+    }
     func go(_ p: Page) { withAnimation(.spring(duration: 0.42, bounce: 0.12)) { app = nil; panel = false; page = p } }
     /// The left-edge swipe: close what is on top, then return to the clock.
     func back() {
