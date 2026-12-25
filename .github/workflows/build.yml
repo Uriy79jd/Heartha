@@ -1,0 +1,63 @@
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ls -d /Applications/Xcode*.app | tee xcodes.txt
+          XC=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version | tee build.log
+          which xcodegen >/dev/null || brew install xcodegen >/dev/null
+          xcodegen 2>&1 | tee -a build.log
+          xcodebuild build -project Hearth.xcodeproj -scheme Hearth -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee -a build.log | grep -E "error:|BUILD"
+      - name: Package IPA
+        if: steps.build.outcome == 'success'
+        run: |
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Hearth.app Payload/
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" Payload/Hearth.app/Info.plist
+          codesign --force --sign - --entitlements Hearth.entitlements Payload/Hearth.app
+          zip -qry Hearth.ipa Payload
+      - name: Screenshots
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 18
+        run: |
+          xcodebuild build -project Hearth.xcodeproj -scheme Hearth -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tail -5
+          UD=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];a=[x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] in('iPhone 17','iPhone 16','iPhone 18')];print(a[-1])")
+          xcrun simctl boot $UD; xcrun simctl bootstatus $UD -b
+          xcrun simctl status_bar $UD override --time 10:09 || true
+          xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
+          mkdir -p shots
+          for S in setup0 setup1 setup3 clock home weather today photos library music timers cook ask settings panel device customize; do
+            xcrun simctl terminate $UD app.hearth.display 2>/dev/null || true
+            xcrun simctl launch $UD app.hearth.display -shot $S; sleep 6
+            xcrun simctl io $UD screenshot --type=jpeg shots/$S.jpg
+          done
+          for f in shots/*.jpg; do sips -Z 1100 "$f" >/dev/null; done
+          cp ~/Library/Logs/DiagnosticReports/Hearth* shots/ 2>/dev/null || true
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p out && cp xcodes.txt out/ 2>/dev/null || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)|^Xcode" build.log | sort -u | head -200 > out/errors.txt || true
+          grep -E "warning:" build.log | sort -u | head -80 > out/warnings.txt || true
+          tail -60 build.log > out/tail.txt
+          echo "${{ steps.build.outcome }} ${{ github.sha }}" > out/status.txt
+          [ -f Hearth.ipa ] && cp Hearth.ipa out/ || true
+          [ -d shots ] && cp -R shots out/ || true
+          cd out && git init -q -b build-output && git config user.name ci && git config user.email ci@example.com
+          git add -A && git commit -qm "build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-output
