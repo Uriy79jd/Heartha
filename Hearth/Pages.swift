@@ -157,7 +157,7 @@ struct Tile: View {
                 Text(d.name).font(.headline).lineLimit(1); Text(d.status).font(.subheadline).foregroundStyle(.white.opacity(0.8))
             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect).modifier(Hold(tap: { Touch.shared.play(.tap); nav.device = d.id }, hold: { nav.device = d.id }))
             if d.target != nil { VStack(spacing: 8) { RoundButton(symbol: "chevron.up", label: "Warmer", size: 44) { step(1) }; RoundButton(symbol: "chevron.down", label: "Cooler", size: 44) { step(-1) } } }
-        }.padding(14).frame(minHeight: 132).glassEffect(.regular.tint(d.isOn ? .orange.opacity(0.35) : .clear), in: .rect(cornerRadius: 28)).animation(.snappy, value: d.target)
+        }.padding(14).frame(minHeight: 132).glassEffect(.regular.tint(d.isOn ? Color.orange.opacity(0.35) : nil), in: .rect(cornerRadius: 28)).animation(.snappy, value: d.target)
     }
     private func step(_ n: Double) {
         guard let t = d.target else { return }

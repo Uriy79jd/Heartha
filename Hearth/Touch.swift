@@ -7,6 +7,8 @@ import UIKit
     static let shared = Touch()
     enum Kind: CaseIterable { case tap, on, off, tick, hold }
     var clicks = true, haptics = true
+    /// Last time anyone touched a control. The ambient view waits for this to go quiet.
+    var last = Date()
     private let engine = AVAudioEngine()
     private var nodes: [AVAudioPlayerNode] = []
     private var buffers: [Kind: AVAudioPCMBuffer] = [:]
@@ -27,6 +29,7 @@ import UIKit
     }
 
     func play(_ k: Kind) {
+        last = Date()
         if haptics { buzz(k) }
         if clicks { sound(k) }
     }

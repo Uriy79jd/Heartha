@@ -39,7 +39,7 @@ struct Forecast {
     var place = ""
     var problem: String?
     private let loc = CLLocationManager()
-    private weak var prefs: Prefs?
+    @ObservationIgnored private weak var prefs: Prefs?
     private var busy = false
 
     func attach(_ p: Prefs) { prefs = p; loc.delegate = self; loc.desiredAccuracy = kCLLocationAccuracyThreeKilometers }
@@ -207,7 +207,7 @@ struct Forecast {
 
 @MainActor @Observable final class TimerStore {
     var ringing: KitchenTimer?
-    private weak var prefs: Prefs?
+    @ObservationIgnored private weak var prefs: Prefs?
     var list: [KitchenTimer] { prefs?.s.timers ?? [] }
     var soonest: KitchenTimer? { list.min { $0.left(.now) < $1.left(.now) } }
 
@@ -247,7 +247,7 @@ struct Forecast {
 // MARK: Photos
 
 @MainActor @Observable final class PhotoStore {
-    private weak var prefs: Prefs?
+    @ObservationIgnored private weak var prefs: Prefs?
     private(set) var image: UIImage?
     private var index = 0
     var count: Int { prefs?.s.photos.count ?? 0 }

@@ -185,7 +185,8 @@ import Foundation
             switch dom {
             case "cover": try await call(dom, "set_cover_position", id, ["position": Int((v * 100).rounded())])
             case "fan": try await call(dom, "set_percentage", id, ["percentage": Int((v * 100).rounded())])
-            default: v <= 0.004 ? try await call(dom, "turn_off", id) : try await call(dom, "turn_on", id, ["brightness_pct": max(1, Int((v * 100).rounded()))])
+            default:
+                if v <= 0.004 { try await call(dom, "turn_off", id) } else { try await call(dom, "turn_on", id, ["brightness_pct": max(1, Int((v * 100).rounded()))]) }
             }
         case .warmth(let v):
             let lo = (a["min_color_temp_kelvin"] as? NSNumber)?.doubleValue ?? 2700, hi = (a["max_color_temp_kelvin"] as? NSNumber)?.doubleValue ?? 6500

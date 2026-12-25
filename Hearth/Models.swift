@@ -1,4 +1,5 @@
 import SwiftUI
+import Security
 
 enum DeviceKind: String { case light, outlet, fan, lock, thermostat, cover, purifier, vacuum }
 

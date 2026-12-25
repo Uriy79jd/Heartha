@@ -64,7 +64,6 @@ enum AppID: String, Identifiable { case library, music, timers, cook, ask, setti
     var customize = false
     var people = false
     var ambient = false
-    var lastTouch = Date()
 
     func open(_ a: AppID) { withAnimation(.spring(duration: 0.42, bounce: 0.18)) { panel = false; app = a } }
     func go(_ p: Page) { withAnimation(.spring(duration: 0.42, bounce: 0.12)) { app = nil; panel = false; page = p } }

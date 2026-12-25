@@ -102,7 +102,9 @@ struct BackdropView: View {
         TimelineView(.animation(minimumInterval: calm ? 0.2 : 1 / 30, paused: still)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate / 9, c = palette(tl.date)
             let a = Float(sin(t) * 0.12), b = Float(cos(t * 0.8) * 0.12)
-            MeshGradient(width: 3, height: 3, points: [[0, 0], [0.5 + a, 0], [1, 0], [0, 0.45 + b], [0.5 - b, 0.5 + a], [1, 0.55 - a], [0, 1], [0.5 + b, 1], [1, 1]],
+            let top: Float = 0.5 + a, left: Float = 0.45 + b, midX: Float = 0.5 - b, right: Float = 0.55 - a, low: Float = 0.5 + b
+            let pts: [SIMD2<Float>] = [SIMD2(0, 0), SIMD2(top, 0), SIMD2(1, 0), SIMD2(0, left), SIMD2(midX, top), SIMD2(1, right), SIMD2(0, 1), SIMD2(low, 1), SIMD2(1, 1)]
+            MeshGradient(width: 3, height: 3, points: pts,
                          colors: [c[0], c[0], c[1], c[1], c[1], c[2], c[1], c[2], c[3]])
             .overlay { if style == .sky, let w = weather, w.snows || w.rains, !still { Canvas { x, size in fall(x, size, tl.date.timeIntervalSinceReferenceDate, w.snows) } } }
         }

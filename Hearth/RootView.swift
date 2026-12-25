@@ -19,7 +19,7 @@ struct RootView: View {
                     topBar.opacity(nav.ambient ? 0 : 1)
                     ScrollView(.horizontal) {
                         HStack(spacing: 0) {
-                            ForEach(Page.allCases) { p in
+                            ForEach(Page.allCases, id: \.self) { p in
                                 page(p).containerRelativeFrame(.horizontal)
                                     .scrollTransition(.interactive, axis: .horizontal) { c, ph in c.opacity(1 - abs(ph.value) * 0.55).scaleEffect(1 - abs(ph.value) * 0.09).blur(radius: abs(ph.value) * 6) }
                                     .id(p)
@@ -27,7 +27,7 @@ struct RootView: View {
                         }.scrollTargetLayout()
                     }
                     .scrollTargetBehavior(.paging).scrollIndicators(.hidden).scrollPosition(id: $nav.page).defaultScrollAnchor(.center)
-                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x / max(1, $0.containerSize.width) } action: { a, b in if abs(b - a) > 0.001 { forward = b > a }; offset = b }
+                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x / max(1, $0.containerSize.width) } action: { a, b in if abs(b - a) > 0.001 { forward = b > a; Touch.shared.last = Date() }; offset = b }
                     bottomBar.opacity(nav.ambient ? 0 : 1)
                 }
                 .scaleEffect(nav.app != nil ? 0.92 : 1).opacity(nav.app != nil ? 0 : 1).allowsHitTesting(nav.app == nil && !nav.ambient)
@@ -47,7 +47,6 @@ struct RootView: View {
             .animation(.spring(duration: 0.45, bounce: 0.2), value: timers.ringing)
             .animation(.snappy, value: home.message)
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in if Date().timeIntervalSince(nav.lastTouch) > 1 { nav.lastTouch = Date() } })
         .sheet(isPresented: Binding(get: { nav.device != nil }, set: { if !$0 { nav.device = nil } })) { if let d = nav.device { DeviceSheet(id: d) } }
         .sheet(isPresented: $nav.customize) { CustomizeSheet() }
         .sheet(isPresented: $nav.people) { PeopleSheet() }
@@ -56,14 +55,14 @@ struct RootView: View {
             shot()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5))
-                if !nav.ambient, HearthApp.shot == nil, nav.app == nil, !nav.panel, nav.device == nil, !nav.customize, !nav.people, timers.ringing == nil, Date().timeIntervalSince(nav.lastTouch) > 75 {
+                if !nav.ambient, HearthApp.shot == nil, nav.app == nil, !nav.panel, nav.device == nil, !nav.customize, !nav.people, timers.ringing == nil, Date().timeIntervalSince(Touch.shared.last) > 75 {
                     withAnimation(.easeInOut(duration: 1.2)) { if nav.page != .photos { nav.page = .clock }; nav.ambient = true }
                 }
             }
         }
         .onChange(of: timers.ringing) { _, t in if t != nil { wake() } }
     }
-    private func wake() { nav.lastTouch = Date(); withAnimation(.easeOut(duration: 0.4)) { nav.ambient = false } }
+    private func wake() { Touch.shared.last = Date(); withAnimation(.easeOut(duration: 0.4)) { nav.ambient = false } }
 
     @ViewBuilder private func page(_ p: Page) -> some View {
         switch p { case .weather: WeatherPage(); case .today: TodayPage(); case .clock: ClockPage(); case .home: HomePage(); case .photos: PhotosPage() }

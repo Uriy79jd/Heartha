@@ -99,8 +99,7 @@ enum DeviceCommand { case on(Bool), level(Double), warmth(Double), target(Double
         }
         held[id] = Date().addingTimeInterval(3)
         let (k, raw) = split(id), name = devices[i].name
-        var wait = 0
-        if case .on = c {} else { wait = 160 }
+        let wait: Int = if case .on = c { 0 } else { 160 }
         sending[id]?.cancel()
         sending[id] = Task { [weak self] in
             if wait > 0 { try? await Task.sleep(for: .milliseconds(wait)) }
