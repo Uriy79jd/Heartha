@@ -142,12 +142,22 @@ struct Forecast {
         if watch == nil { watch = Task { [weak self] in for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged).map({ _ in () }) { self?.refresh() } } }
         refresh()
     }
+    #if DEBUG
+    func sample() {
+        calendarOK = true; remindersOK = true
+        let a = Calendar.current.startOfDay(for: Date())
+        func e(_ h: Double, _ l: Double, _ t: String, _ c: Color, _ p: String? = nil, _ all: Bool = false) -> Event { Event(id: t, title: t, start: a.addingTimeInterval(h * 3600), end: a.addingTimeInterval((h + l) * 3600), allDay: all, color: c, place: p) }
+        all = [e(0, 24, "Winter break", .purple, nil, true), e(9.5, 1, "Shovel the front walk", .green), e(13, 1.5, "Lunch at the big table", .orange, "Dining room"), e(18.25, 2, "Film night", .blue, "Living room")]
+        events = all; todos = ["Oat milk", "Birdseed", "Call the plumber"].map { Todo(id: $0, title: $0, done: false) }
+    }
+    #endif
     func connect() async {
         calendarOK = (try? await store.requestFullAccessToEvents()) ?? false
         remindersOK = (try? await store.requestFullAccessToReminders()) ?? false
         refresh()
     }
     func refresh() {
+        if HearthApp.shot != nil { return }
         if calendarOK {
             let c = Calendar.current, a = c.startOfDay(for: Date()), b = c.date(byAdding: .day, value: 2, to: a)!
             events = Array(find(a, b).filter { $0.end > Date() }.prefix(12))

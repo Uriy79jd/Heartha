@@ -19,7 +19,7 @@ struct SetupView: View {
                     lead.id(step).transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity)).frame(maxWidth: .infinity, alignment: .leading)
                     if step > 0 {
                         GeometryReader { g in
-                            ScrollView { VStack(alignment: .leading, spacing: 12) { content($prefs.s) }.frame(maxWidth: .infinity, minHeight: g.size.height, alignment: .leading) }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+                            ScrollView { VStack(alignment: .leading, spacing: 12) { content($prefs.s) }.frame(maxWidth: .infinity, minHeight: g.size.height, alignment: .leading) }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden).scrollClipDisabled().scrollDismissesKeyboard(.interactively)
                         }.id(step).transition(.push(from: .trailing)).frame(maxWidth: .infinity)
                     }
                 }.padding(.horizontal, 26).frame(maxWidth: 1000).frame(maxHeight: .infinity)
@@ -60,11 +60,11 @@ struct SetupView: View {
         case 5:
             Choice(items: ClockStyle.allCases.map { ($0, $0.title) }, value: s.clock); Choice(items: Backdrop.allCases.map { ($0, $0.title) }, value: s.backdrop); AccentPicker()
         default:
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 7) {
                 tip("arrow.left.and.right", "Swipe sideways", "Move between screens"); tip("arrow.down.right", "Pull down, top right", "Control panel")
                 tip("arrow.up", "Swipe up from the bottom", "All your apps"); tip("arrow.right.to.line", "Swipe in from the left edge", "Go back. Hold there for apps"); tip("arrow.down", "Pull down from the middle", "Ask Hearth")
             }.card()
         }
     }
-    private func tip(_ s: String, _ t: String, _ u: String) -> some View { HStack(spacing: 16) { Image(systemName: s).font(.title2.weight(.semibold)).frame(width: 40); VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(u).foregroundStyle(.white.opacity(0.8)) } } }
+    private func tip(_ s: String, _ t: String, _ u: String) -> some View { HStack(spacing: 16) { Image(systemName: s).font(.title2.weight(.semibold)).frame(width: 40); VStack(alignment: .leading, spacing: 2) { Text(t).font(.headline); Text(u).font(.subheadline).foregroundStyle(.white.opacity(0.8)) } } }
 }

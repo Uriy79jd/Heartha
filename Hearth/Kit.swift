@@ -95,7 +95,7 @@ struct Avatar: View {
 
 /// Moving colour behind everything. Follows the hour and the weather in Sky mode.
 struct BackdropView: View {
-    let style: Backdrop; var weather: Forecast?; var calm = false
+    let style: Backdrop; var weather: Forecast?; var calm = false; var paused = false
     @Environment(\.accessibilityReduceMotion) private var still
     private func palette(_ d: Date) -> [Color] {
         func h(_ x: UInt32) -> Color { Color(red: Double(x >> 16 & 255) / 255, green: Double(x >> 8 & 255) / 255, blue: Double(x & 255) / 255) }
@@ -116,7 +116,7 @@ struct BackdropView: View {
         }
     }
     var body: some View {
-        TimelineView(.animation(minimumInterval: calm ? 0.2 : 1 / 30, paused: still)) { tl in
+        TimelineView(.animation(minimumInterval: calm ? 0.1 : 1 / 24, paused: still || paused)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate / 9, c = palette(tl.date)
             let a = Float(sin(t) * 0.12), b = Float(cos(t * 0.8) * 0.12)
             let top: Float = 0.5 + a, left: Float = 0.45 + b, midX: Float = 0.5 - b, right: Float = 0.55 - a, low: Float = 0.5 + b

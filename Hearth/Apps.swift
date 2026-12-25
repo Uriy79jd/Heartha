@@ -5,11 +5,12 @@ struct AppHost: View {
     @Environment(Nav.self) private var nav
     @Environment(MusicStore.self) private var music
     @Environment(GlassStore.self) private var glass
+    @Environment(Prefs.self) private var prefs
     @Environment(\.insets) private var insets
     var body: some View {
         ZStack {
             if app == .music { Color.black.overlay { Artwork(image: glass.now == nil ? music.art : nil, url: glass.now?.artURL, radius: 0).scaledToFill().scaleEffect(1.3).blur(radius: 80).opacity(0.75) }.overlay(.black.opacity(0.25)).clipped().ignoresSafeArea() }
-            else { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.3)).ignoresSafeArea() }
+            else { LinearGradient(colors: [Color(red: 0.13, green: 0.15, blue: 0.2), Color(red: 0.07, green: 0.08, blue: 0.11)], startPoint: .topLeading, endPoint: .bottomTrailing).overlay(alignment: .topTrailing) { Circle().fill(prefs.accent.opacity(0.2)).frame(width: 420).blur(radius: 110).offset(x: 120, y: -220) }.clipped().ignoresSafeArea() }
             VStack(spacing: 0) {
                 HStack { Text(app == .music && glass.installed ? "Glass Music" : app.title).font(.title.bold()); Spacer(); RoundButton(symbol: "xmark", label: "Close") { nav.back() } }.padding(.leading, max(22, insets.leading)).padding(.trailing, max(22, insets.trailing)).padding(.top, insets.top + 10).padding(.bottom, 4)
                 switch app {
@@ -31,7 +32,9 @@ struct AppHost: View {
 struct LibraryApp: View {
     @Environment(Nav.self) private var nav
     @State private var q = ""
-    @State private var spots: [String: CGRect] = [:]
+    /// Icon positions, kept outside view state so remembering them never redraws anything.
+    private final class Spots { var at: [String: CGRect] = [:] }
+    @State private var spots = Spots()
     private struct Item: Identifiable { let id: String; let symbol: String; let color: Color; let go: @MainActor (Nav) -> Void }
     private var groups: [(String, [Item])] {
         [("Home", [.init(id: "Controls", symbol: "house.fill", color: .orange) { $0.go(.home) }, .init(id: "Widgets", symbol: "rectangle.3.group.fill", color: .purple) { n in n.go(.widgets) }, .init(id: "Cameras", symbol: "web.camera.fill", color: .gray) { $0.open(.cameras) }, .init(id: "Ask", symbol: "sparkle.magnifyingglass", color: .indigo) { $0.open(.ask) }]),
@@ -47,7 +50,7 @@ struct LibraryApp: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(g.0).font(.title3.bold())
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 4)], spacing: 14) { ForEach(Array(a.enumerated()), id: \.element.id) { k, i in
-                            Press { nav.launch(from: spots[i.id] ?? .zero, i.go) } label: { VStack(spacing: 7) { Image(systemName: i.symbol).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white).frame(width: 60, height: 60).background(i.color.gradient, in: .rect(cornerRadius: 16)).glassEffect(.clear, in: .rect(cornerRadius: 16)); Text(i.id).font(.footnote.weight(.medium)).lineLimit(1) } }.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spots[i.id] = $0 }.modifier(Rise(k))
+                            Press { nav.launch(from: spots.at[i.id] ?? .zero, i.go) } label: { VStack(spacing: 7) { Image(systemName: i.symbol).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white).frame(width: 60, height: 60).background(i.color.gradient, in: .rect(cornerRadius: 16)).glassEffect(.clear, in: .rect(cornerRadius: 16)); Text(i.id).font(.footnote.weight(.medium)).lineLimit(1) } }.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spots.at[i.id] = $0 }.modifier(Rise(k))
                         } }
                     }.card()
                 }
@@ -181,7 +184,7 @@ struct AskApp: View {
             ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(["Turn off all lights", "Timer for 10 minutes", "Is the door locked?", "What’s the weather?"], id: \.self) { q in Press { ask(q) } label: { Text(q).font(.headline).padding(.horizontal, 16).frame(height: 44).glassEffect(.regular.interactive(), in: .capsule) } } }.padding(.horizontal, 22) }.scrollIndicators(.hidden)
             HStack { TextField("Ask", text: $text, prompt: hint("Dim the kitchen to 30%")).focused($typing).submitLabel(.send).onSubmit { ask(text); text = "" }; Press { ask(text); text = "" } label: { Image(systemName: "arrow.up").font(.headline).foregroundStyle(.black).frame(width: 42, height: 42).background(prefs.accent, in: .circle) }.accessibilityLabel("Send") }
                 .padding(.leading, 20).padding(.trailing, 7).frame(height: 56).glassEffect(.regular, in: .capsule).padding(.horizontal, 22).padding(.bottom, 10)
-        }.padding(.leading, insets.leading).padding(.trailing, insets.trailing).padding(.bottom, 4)
+        }.padding(.leading, max(0, insets.leading - 22)).padding(.trailing, max(0, insets.trailing - 22)).padding(.bottom, 16)
     }
     private func ask(_ s: String) {
         let q = s.trimmingCharacters(in: .whitespacesAndNewlines); guard !q.isEmpty else { return }

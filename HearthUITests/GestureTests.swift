@@ -41,6 +41,13 @@ final class GestureTests: XCTestCase {
         drag(at(0.5, 0.09), at(0.5, 0.6))
         XCTAssertTrue(app.staticTexts["Ask Hearth"].waitForExistence(timeout: 3), "pull down from the middle did not open Ask")
     }
+    func testEveryAppOpens() {
+        for (icon, sign) in [("Music", "Use Apple Music instead"), ("Recipes", "Buttermilk Pancakes, 25 min, serves 3"), ("Timers", "Start"), ("Settings", "Edit screens")] {
+            app.buttons["App Library"].tap(); sleep(1); app.buttons[icon].firstMatch.tap()
+            XCTAssertTrue(app.buttons[sign].waitForExistence(timeout: 6), "\(icon) did not open")
+            app.buttons["Close"].firstMatch.tap(); sleep(1)
+        }
+    }
     func testTileTapAndHold() {
         drag(at(0.8, 0.6), at(0.2, 0.6))
         XCTAssertTrue(lamp.waitForExistence(timeout: 3)); XCTAssertEqual(lamp.value as? String, "Off")

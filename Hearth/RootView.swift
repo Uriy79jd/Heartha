@@ -15,7 +15,7 @@ struct RootView: View {
         GeometryReader { g in
             let i = g.safeAreaInsets
             ZStack {
-                BackdropView(style: prefs.s.backdrop, weather: weather.now, calm: nav.app != nil || nav.ambient)
+                BackdropView(style: prefs.s.backdrop, weather: weather.now, calm: nav.ambient, paused: nav.app != nil || nav.panel || nav.side)
                 ZStack(alignment: .top) {
                     faces(i)
                     bar.padding(.leading, max(22, i.leading)).padding(.trailing, max(22, i.trailing)).padding(.top, i.top + 8).opacity(nav.ambient ? 0 : 1)
@@ -23,7 +23,7 @@ struct RootView: View {
                 .scaleEffect(nav.app != nil ? 0.92 : 1 - lift * 0.0006).opacity(nav.app != nil ? 0 : 1).allowsHitTesting(nav.app == nil && !nav.ambient)
                 .accessibilityHidden(nav.app != nil)
                 edgeGlow
-                if let a = nav.app { AppHost(app: a).id(a).clipShape(.rect(cornerRadius: 44)).transition(.asymmetric(insertion: .scale(scale: a == .library ? 0.9 : 0.12, anchor: a == .library ? .bottom : nav.origin).combined(with: .opacity), removal: .scale(scale: 0.86).combined(with: .opacity))).zIndex(2) }
+                if let a = nav.app { AppHost(app: a).id(a).transition(.asymmetric(insertion: .modifier(active: Grow(open: false, size: a == .library ? 0.9 : 0.12, anchor: a == .library ? .bottom : nav.origin), identity: Grow(open: true)), removal: .modifier(active: Grow(open: false, size: 0.84), identity: Grow(open: true)))).zIndex(2) }
                 if nav.panel || nav.side { Color.black.opacity(0.3).onTapGesture { nav.back() }.accessibilityLabel("Close").zIndex(3) }
                 if nav.panel {
                     ControlPanel().frame(maxWidth: 660).padding(.top, i.top + 10).padding(.trailing, max(12, i.trailing)).padding(.leading, max(12, i.leading)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -71,6 +71,8 @@ struct RootView: View {
                 }
             }.scrollTargetLayout()
         }
+        // The fraction that lands exactly on the clock, wherever it sits in the order.
+        .defaultScrollAnchor(UnitPoint(x: Double(prefs.s.pages.firstIndex(of: .clock) ?? 0) / Double(max(1, prefs.s.pages.count - 1)), y: 0.5), for: .initialOffset)
         .scrollTargetBehavior(.paging).scrollIndicators(.hidden).scrollPosition(id: $nav.page)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x / max(1, $0.containerSize.width) } action: { a, b in if abs(b - a) > 0.001 { forward = b > a; Touch.shared.last = Date() }; offset = b }
     }
@@ -148,6 +150,12 @@ struct RootView: View {
             if s == "customize" { nav.customize = true }
         }
     }
+}
+
+/// Apps grow out of their icon with rounded corners, then fill the display edge to edge.
+struct Grow: ViewModifier {
+    var open: Bool; var size = 0.84; var anchor = UnitPoint.center
+    func body(content: Content) -> some View { content.clipShape(.rect(cornerRadius: open ? 0 : 60)).scaleEffect(open ? 1 : size, anchor: anchor).opacity(open ? 1 : 0) }
 }
 
 /// Swipe in from the left edge to go back. Swipe and hold for the App Library.

@@ -44,6 +44,7 @@ import SwiftUI
                     if Self.shot != nil { weather.now = .sample; weather.place = "Maple Street" } else { weather.refresh() }
                     day.start(); music.start(); glass.start()
                     #if DEBUG
+                    if Self.shot != nil { day.sample() }
                     if Self.shot != nil { notes.saves = false; notes.notes = [Note(title: "Saturday", body: "Pick up the cake at ten.", items: [.init(text: "Candles", done: true), .init(text: "Paper plates"), .init(text: "Ice")], pinned: true), Note(title: "Wi-Fi for guests", body: "Card on the fridge"), Note(title: "", body: "Call the plumber about the upstairs tap")] }
                     #endif
                     while !Task.isCancelled { try? await Task.sleep(for: .seconds(900)); weather.refresh(); day.refresh() }
