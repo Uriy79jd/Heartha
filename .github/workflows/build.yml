@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - { mac: xcode-27, out: build-output, job: pictures }
-          - { mac: macos-26, out: build-output-26, job: moves }
+          - { mac: xcode-27, out: build-output-26, job: moves }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
@@ -50,12 +50,13 @@ jobs:
           xcrun simctl status_bar $UD override --time 10:09 || true
           xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
           mkdir -p shots
-          if [ "${{ matrix.job }}" = pictures ]; then for S in welcome5-dark clock-light clock-dark home-light home-dark widgets-dark calendar-light weather library-dark library-light library2-dark app.music app.notes-light app.timers-dark app.recipes-light app.ask-dark app.settings-light app.reminders-dark panel-dark panel-light device-dark edit-light; do
+          if [ "${{ matrix.job }}" = pictures ]; then for S in clock-dark app.music app.notes-light app.timers-dark app.reminders-dark app.recipes-light panel-dark edit-light weather library-dark; do
             xcrun simctl terminate $UD app.hearth.display 2>/dev/null || true
-            xcrun simctl launch $UD app.hearth.display -scene $S; sleep 7
+            xcrun simctl launch $UD app.hearth.display -scene $S; sleep 11
             xcrun simctl io $UD screenshot --type=jpeg shots/$S.jpg
           done; fi
-          [ "${{ matrix.job }}" = moves ] && xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim 2>&1 | grep -E "error:|Test Case|TEST EXECUTE" | tee -a uitest.txt || true
+          [ "${{ matrix.job }}" = moves ] && xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim -resultBundlePath moves.xcresult 2>&1 | grep -E "error:|Test Case|TEST EXECUTE" | tee -a uitest.txt || true
+          [ -d moves.xcresult ] && xcrun xcresulttool export attachments --path moves.xcresult --output-path att && for f in att/*.png; do sips -s format jpeg "$f" --out "shots/$(basename "$f" .png).jpg" >/dev/null; done || true
           for f in shots/*.jpg; do sips -Z 1100 "$f" >/dev/null; done
           cp ~/Library/Logs/DiagnosticReports/Hearth* shots/ 2>/dev/null || true
       - name: Publish results

@@ -91,7 +91,7 @@ struct TileFace: View {
     let icon: String; let title: String; let under: String; var lit = false; var tint: Color = .ink; var small = false
     var body: some View {
         Group {
-            if small { HStack(spacing: 12) { picture; words; Spacer(minLength: 0) }.padding(.horizontal, 16).frame(maxHeight: .infinity) }
+            if small { HStack(spacing: 9) { picture; words; Spacer(minLength: 0) }.padding(.horizontal, 12).frame(maxHeight: .infinity) }
             else { VStack(alignment: .leading, spacing: 0) { picture; Spacer(minLength: 0); words }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) }
         }.foregroundStyle(lit ? .black : Color.ink).panel(small ? 26 : 30, fill: lit ? Color.white.opacity(0.94) : nil, press: true)
     }
@@ -202,7 +202,7 @@ struct WeatherView: View {
                     Spacer(minLength: 0)
                     Link("Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!).font(.footnote).foregroundStyle(.white.opacity(0.7))
                 }.frame(width: g.size.width * 0.38, alignment: .leading)
-                ScrollView { VStack(alignment: .leading, spacing: 12) { hours(w); days(w); facts(w) }.padding(.vertical, 6) }.scrollIndicators(.hidden)
+                ScrollView { VStack(alignment: .leading, spacing: 12) { hours(w); days(w); facts(w) } }.scrollIndicators(.hidden).clipShape(.rect(cornerRadius: 28, style: .continuous))
             }
         }.margins()
     }
