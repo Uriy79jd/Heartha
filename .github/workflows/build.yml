@@ -52,7 +52,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out && cp xcodes.txt out/ 2>/dev/null || true
-          grep -E "error:|BUILD (SUCCEEDED|FAILED)|^Xcode" build.log | sort -u | head -200 > out/errors.txt || true
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)|^Xcode" build.log | grep -v swiftmacro | sort -u | head -120 > out/errors.txt || true
           grep -E "warning:" build.log | sort -u | head -80 > out/warnings.txt || true
           tail -60 build.log > out/tail.txt
           echo "${{ steps.build.outcome }} ${{ github.sha }}" > out/status.txt

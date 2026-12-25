@@ -25,10 +25,15 @@ struct Forecast {
     static var sample: Forecast {
         var f = Forecast(c: -1.5, feels: -6, humidity: 82, wind: 15, code: 71, day: true, aqi: 24)
         let now = Date(), cal = Calendar.current
-        f.hours = (0..<24).map { .init(id: now.addingTimeInterval(Double($0) * 3600), c: -1.5 - Double($0 % 12) * 0.4, code: $0 < 5 ? 71 : 3, rain: max(0, 60 - $0 * 8), day: $0 < 7) }
-        f.days = (0..<10).map { i in
-            let d = cal.startOfDay(for: now).addingTimeInterval(Double(i) * 86400)
-            return .init(id: d, code: [71, 73, 3, 0, 2][i % 5], lo: -6 - Double(i % 4), hi: 1 + Double(i % 5), rise: d.addingTimeInterval(28860), set: d.addingTimeInterval(61560), uv: 1)
+        for i in 0..<24 {
+            let c: Double = -1.5 - Double(i % 12) * 0.4
+            f.hours.append(Hour(id: now.addingTimeInterval(Double(i) * 3600), c: c, code: i < 5 ? 71 : 3, rain: max(0, 60 - i * 8), day: i < 7))
+        }
+        let codes = [71, 73, 3, 0, 2], today = cal.startOfDay(for: now)
+        for i in 0..<10 {
+            let d = today.addingTimeInterval(Double(i) * 86400)
+            let lo: Double = -6 - Double(i % 4), hi: Double = 1 + Double(i % 5)
+            f.days.append(Day(id: d, code: codes[i % 5], lo: lo, hi: hi, rise: d.addingTimeInterval(28860), set: d.addingTimeInterval(61560), uv: 1))
         }
         return f
     }
@@ -170,7 +175,12 @@ struct Forecast {
 // MARK: Music
 
 @MainActor @Observable final class MusicStore {
-    var title: String?, artist: String?, art: UIImage?, playing = false, length = 0.0, time = 0.0
+    var title: String?
+    var artist: String?
+    var art: UIImage?
+    var playing = false
+    var length = 0.0
+    var time = 0.0
     var allowed = MPMediaLibrary.authorizationStatus() == .authorized
     private var player: MPMusicPlayerController?
     private var obs: [Task<Void, Never>] = []
