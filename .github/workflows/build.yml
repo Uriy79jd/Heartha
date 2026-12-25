@@ -7,7 +7,13 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: xcode-27, out: build-output }
+          - { mac: macos-26, out: build-output-26 }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +23,7 @@ jobs:
         run: |
           set -o pipefail
           ls -d /Applications/Xcode*.app | tee xcodes.txt
-          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          XC=$(ls -d /Applications/Xcode_2[67]*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
           xcodebuild -version | tee build.log
           which xcodegen >/dev/null || brew install xcodegen >/dev/null
@@ -60,6 +66,6 @@ jobs:
           [ -f Hearth.ipa ] && cp Hearth.ipa out/ || true
           [ -d shots ] && cp -R shots out/ || true
           cp uitest.txt out/ 2>/dev/null || true
-          cd out && git init -q -b build-output && git config user.name ci && git config user.email ci@example.com
+          cd out && git init -q -b ${{ matrix.out }} && git config user.name ci && git config user.email ci@example.com
           git add -A && git commit -qm "build ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-output
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.out }}
