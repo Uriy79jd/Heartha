@@ -66,7 +66,6 @@ enum Demo {
         hub.day.todos = ["Oat milk", "Birdseed", "Call the plumber"].map { Todo(id: $0, title: $0) }
         hub.notebook.keep = false
         hub.notebook.notes = [Note(title: "Saturday", text: "Pick up the cake at ten.", lines: [.init(text: "Candles", done: true), .init(text: "Paper plates"), .init(text: "Ice")], pinned: true), Note(title: "Guest Wi-Fi", text: "The card is on the fridge."), Note(text: "Ask about the upstairs tap")]
-        s.saved.wall = scene.hasPrefix("weather") || scene.hasPrefix("app.calendar") ? .petals : scene.hasPrefix("home") || scene.hasPrefix("library2") ? .ribbons : .dunes
         hub.songs.glass = .init(id: "1", title: "Snow on the Sill", artist: "Sample Artist", artURL: nil, recent: [.init(id: "2", title: "Slow Kettle", artist: "Sample Artist", artURL: nil), .init(id: "3", title: "Porch Light", artist: "Sample Artist", artURL: nil)]); hub.songs.glassHere = true
         if scene.hasPrefix("timers") { s.saved.timers = [Countdown(name: "Pasta", length: 600, end: .now.addingTimeInterval(428))] }
         let name = scene.replacingOccurrences(of: "-light", with: "").replacingOccurrences(of: "-dark", with: "")

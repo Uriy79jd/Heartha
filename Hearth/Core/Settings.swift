@@ -26,7 +26,7 @@ enum Appearance: String, Codable, CaseIterable { case auto, light, dark; var nam
         var faces: [FaceKind] = [.weather, .calendar, .clock, .home, .widgets, .photos]
         var widgets: [WidgetKind] = [.weather, .event, .lights]
         var clock = ClockLook.plain
-        var wall = Wall.dunes
+        var wall = Wall.soft
         /// The App Library, in order: apps and widgets side by side.
         var shelf: [Slot] = Slot.first
         /// Apps kept in the rail, and widgets kept beside the clock.

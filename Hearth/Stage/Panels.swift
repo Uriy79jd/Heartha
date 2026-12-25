@@ -100,7 +100,7 @@ struct ScreenEditor: View {
     @Environment(Hub.self) private var hub
     var body: some View {
         @Bindable var s = hub.settings
-        Text("Wallpaper").font(.headline); Walls()
+        Text("Background").font(.headline); Walls()
         Text("Clock").font(.headline); Pick(options: ClockLook.allCases.map { ($0, $0.name) }, value: $s.saved.clock)
         Text("Appearance").font(.headline); Pick(options: Appearance.allCases.map { ($0, $0.name) }, value: $s.saved.appearance)
         Text("Screens").font(.headline)

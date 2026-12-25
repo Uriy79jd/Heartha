@@ -4,6 +4,7 @@ import SwiftUI
 extension Color {
     init(hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
     init(light: UInt32, dark: UInt32) { self.init(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) }) }
+    static let ground = Color(light: 0xF2F2F5, dark: 0x0B0C0F)
     /// A key sitting on a sheet of glass. Glass is never stacked on glass.
     static let raised = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.15) : UIColor(white: 0, alpha: 0.075) })
     static let ink = Color(light: 0x121214, dark: 0xF7F7F8)

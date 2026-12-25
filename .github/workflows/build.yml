@@ -50,7 +50,7 @@ jobs:
           xcrun simctl status_bar $UD override --time 10:09 || true
           xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
           mkdir -p shots
-          if [ "${{ matrix.job }}" = pictures ]; then for S in clock-dark app.music app.notes-light app.timers-dark app.reminders-dark app.recipes-light panel-dark edit-light weather library-dark; do
+          if [ "${{ matrix.job }}" = pictures ]; then for S in clock-dark clock-light library-dark library-light library2-dark home-dark home-light widgets-light calendar-light weather app.music app.notes-light app.calendar-dark app.timers-dark app.reminders-light app.recipes-dark app.settings-light panel-dark device-light edit-dark; do
             xcrun simctl terminate $UD app.hearth.display 2>/dev/null || true
             xcrun simctl launch $UD app.hearth.display -scene $S; sleep 11
             xcrun simctl io $UD screenshot --type=jpeg shots/$S.jpg

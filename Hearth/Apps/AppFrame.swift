@@ -8,7 +8,7 @@ struct AppFrame: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         // Overlays, so content that runs long can never push the title off the display.
-        Wallpaper().overlay { content }.clipped().overlay(alignment: .top) {
+        Color.ground.overlay { content.environment(\.onGlass, !app.immersive) }.clipped().overlay(alignment: .top) {
             HStack(spacing: 0) { Text(app == .music && !hub.songs.useApple ? "Glass Music" : app.name).font(.title2.weight(.semibold)); Spacer(); Dot(icon: "xmark", name: "Close", size: 46) { hub.stage.back() } }
                 .padding(.leading, max(28, e.leading)).padding(.trailing, max(28, e.trailing)).padding(.top, e.top + 12).environment(\.colorScheme, app.immersive && !(app == .photos && hub.pictures.current == nil) ? .dark : scheme)
         }.foregroundStyle(Color.ink)
@@ -58,7 +58,7 @@ struct MusicApp: View {
     private var song: Song? { songs.song }
     var body: some View {
         ZStack {
-            if song?.art == nil && song?.image == nil { Wallpaper() } else { Color.black.overlay { Cover(song: song, radius: 0).scaledToFill().scaleEffect(1.5).blur(radius: 90).opacity(0.65) }.overlay(.black.opacity(0.28)).clipped() }
+            if song?.art == nil && song?.image == nil { LinearGradient(colors: [Color(hex: 0x2B2E36), Color(hex: 0x0E0F12)], startPoint: .top, endPoint: .bottom) } else { Color.black.overlay { Cover(song: song, radius: 0).scaledToFill().scaleEffect(1.5).blur(radius: 90).opacity(0.65) }.overlay(.black.opacity(0.28)).clipped() }
             GeometryReader { g in
                 HStack(spacing: 48) {
                     Cover(song: song, radius: 30).frame(width: min(440, g.size.height), height: min(440, g.size.height)).scaleEffect(!glass && !songs.playing ? 0.9 : 1).shadow(color: .black.opacity(0.4), radius: 34, y: 18).animation(.spring(duration: 0.6, bounce: 0.25), value: songs.playing)
