@@ -47,8 +47,18 @@ enum Demo {
         s.saved.ready = !scene.hasPrefix("welcome"); if scene.hasSuffix("-light") { s.saved.appearance = .light }; if scene.hasSuffix("-dark") { s.saved.appearance = .dark }
         let start = Calendar.current.startOfDay(for: .now)
         var o = Outlook(); o.degrees = -1.6; o.feels = -6; o.humidity = 82; o.wind = 15; o.code = 71; o.air = 24
-        o.hours = (0..<24).map { i in Outlook.Hour(id: .now.addingTimeInterval(Double(i) * 3600), degrees: -1.6 - Double(i % 9) * 0.5, code: i < 5 ? 71 : 3, day: i < 8) }
-        o.days = (0..<8).map { i in let d = start.addingTimeInterval(Double(i) * 86_400); return Outlook.Day(id: d, code: [71, 3, 0, 2][i % 4], low: -7 + Double(i % 3), high: 1 + Double(i % 5), rise: d.addingTimeInterval(28_860), set: d.addingTimeInterval(61_560)) }
+        for i in 0..<24 {
+            let cold: Double = -1.6 - Double(i % 9) * 0.5
+            let at = Date.now.addingTimeInterval(Double(i) * 3600)
+            o.hours.append(Outlook.Hour(id: at, degrees: cold, code: i < 5 ? 71 : 3, day: i < 8))
+        }
+        let codes: [Int] = [71, 3, 0, 2]
+        for i in 0..<8 {
+            let d = start.addingTimeInterval(Double(i) * 86_400)
+            let low: Double = -7 + Double(i % 3)
+            let high: Double = 1 + Double(i % 5)
+            o.days.append(Outlook.Day(id: d, code: codes[i % 4], low: low, high: high, rise: d.addingTimeInterval(28_860), set: d.addingTimeInterval(61_560)))
+        }
         hub.sky.now = o
         func plan(_ h: Double, _ l: Double, _ t: String, _ c: Color, _ p: String) -> Plan { Plan(id: t, title: t, start: start.addingTimeInterval(h * 3600), end: start.addingTimeInterval((h + l) * 3600), allDay: l >= 24, color: c, place: p) }
         hub.day.frozen = true; hub.day.calendarOn = true; hub.day.remindersOn = true
