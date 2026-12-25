@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -17,8 +17,8 @@ jobs:
         run: |
           set -o pipefail
           ls -d /Applications/Xcode*.app | tee xcodes.txt
-          XC=$(ls -d /Applications/Xcode_2[67]*.app | grep -vi beta | sort -V | tail -1)
-          sudo xcode-select -s "$XC"
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
           xcodebuild -version | tee build.log
           which xcodegen >/dev/null || brew install xcodegen >/dev/null
           xcodegen 2>&1 | tee -a build.log
@@ -36,7 +36,7 @@ jobs:
         timeout-minutes: 18
         run: |
           xcodebuild build -project Hearth.xcodeproj -scheme Hearth -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tail -5
-          UD=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];a=[x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] in('iPhone 17','iPhone 16','iPhone 18')];print(a[-1])")
+          UD=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];a=[x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'] in('iPhone 16','iPhone 17','iPhone 18','iPhone 17 Pro','iPhone 18 Pro')];print(a[-1])")
           xcrun simctl boot $UD; xcrun simctl bootstatus $UD -b
           xcrun simctl status_bar $UD override --time 10:09 || true
           xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
