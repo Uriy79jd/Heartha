@@ -97,10 +97,10 @@ struct Library: View {
     // MARK: Apps and widgets
 
     private func board(_ size: CGSize) -> some View {
-        let row = min(150, max(88, size.height / 3)), columns = max(4, Int(size.width / (row * 1.06))), cell = size.width / CGFloat(columns), list = shelf, packed = Slot.pack(list, columns)
+        let row = min(150, max(86, (size.height - 8) / 3)), columns = max(4, Int(size.width / (row * 1.06))), cell = size.width / CGFloat(columns), list = shelf, packed = Slot.pack(list, columns)
         return ScrollView {
             ZStack(alignment: .topLeading) {
-                Color.clear.frame(width: size.width, height: max(size.height, CGFloat(packed.rows) * row))
+                Color.clear.frame(width: size.width, height: max(size.height - 8, CGFloat(packed.rows) * row))
                 ForEach(list) { s in
                     let at = packed.spots[s.id] ?? (0, 0), home = CGPoint(x: CGFloat(at.x) * cell, y: CGFloat(at.y) * row), w = cell * CGFloat(s.wide), h = row * CGFloat(s.tall), up = held == s.id
                     Tile(name: s.name, editing: editing, lifted: up, tap: { if !editing { launch(s.app ?? Card.app(s.card ?? .clock), $0) } },
@@ -109,7 +109,7 @@ struct Library: View {
                         .overlay { if editing && !up { badges(s, row) } }
                         .frame(width: w, height: h).offset(x: up ? finger.x - grip.width : home.x, y: up ? finger.y - grip.height : home.y).zIndex(up ? 1 : 0).transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
-            }.coordinateSpace(.named("shelf")).padding(.bottom, 6)
+            }.coordinateSpace(.named("shelf")).padding(.top, 8)
         }.scrollIndicators(.hidden).scrollDisabled(held != nil).scrollBounceBehavior(.basedOnSize)
     }
     @ViewBuilder private func face(_ s: Slot, _ row: CGFloat) -> some View {

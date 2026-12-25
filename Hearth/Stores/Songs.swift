@@ -23,7 +23,7 @@ struct Song: Equatable { var title: String; var artist: String; var art: URL?; v
 
     /// Set when Glass Music could not be opened, so the screen can say why.
     var closed = false
-    @ObservationIgnored private var settings: Settings?
+    @ObservationIgnored var settings: Settings?
     var useApple: Bool { get { settings?.saved.appleMusic ?? false } set { settings?.saved.appleMusic = newValue } }
     var song: Song? { useApple ? apple : glass.map { Song(title: $0.title, artist: $0.artist, art: $0.artURL) } }
     func begin(_ s: Settings) {

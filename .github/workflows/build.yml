@@ -49,12 +49,12 @@ jobs:
           xcrun simctl status_bar $UD override --time 10:09 || true
           xcrun simctl install $UD sim/Build/Products/Debug-iphonesimulator/Hearth.app
           mkdir -p shots
-          if [ "${{ matrix.job }}" = both ]; then for S in home-light app.home-light panel-light calendar-light; do
+          if [ "${{ matrix.job }}" = both ]; then for S in library-dark; do
             xcrun simctl terminate $UD app.hearth.display 2>/dev/null || true
             xcrun simctl launch $UD app.hearth.display -scene $S; sleep 11
             xcrun simctl io $UD screenshot --type=jpeg shots/$S.jpg
           done; fi
-          [ "${{ matrix.job }}" = both ] && xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim -resultBundlePath moves.xcresult 2>&1 | grep -E "error:|Test Case|TEST EXECUTE" | tee -a uitest.txt || true
+          [ "${{ matrix.job }}" = both ] && xcodebuild test-without-building -project Hearth.xcodeproj -scheme Hearth -destination "id=$UD" -derivedDataPath sim -resultBundlePath moves.xcresult 2>&1 | grep -E "error:|Test Case|TEST EXECUTE|TIMING" | tee -a uitest.txt || true
           [ -d moves.xcresult ] && xcrun xcresulttool export attachments --path moves.xcresult --output-path att && for f in att/*.png; do sips -s format jpeg "$f" --out "shots/$(basename "$f" .png).jpg" >/dev/null; done || true
           for f in shots/*.jpg; do sips -Z 1100 "$f" >/dev/null; done
           cp ~/Library/Logs/DiagnosticReports/Hearth* shots/ 2>/dev/null || true

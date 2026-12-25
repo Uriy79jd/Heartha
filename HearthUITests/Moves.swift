@@ -52,11 +52,12 @@ final class Moves: XCTestCase {
     func testMusicChoice() {
         app.buttons["App Library"].tap(); XCTAssertTrue(app.buttons["Music"].waitForExistence(timeout: 5)); app.buttons["Music"].tap()
         XCTAssertTrue(app.staticTexts["Glass Music"].waitForExistence(timeout: 5)); app.buttons["Use Apple Music"].tap(); sleep(2)
-        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]; if ask.waitForExistence(timeout: 4) { ask.tap(); sleep(1) }
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.matching(NSPredicate(format: "label IN {'Allow', 'OK'}")).firstMatch; if ask.waitForExistence(timeout: 6) { ask.tap(); sleep(1) }
         XCTAssertTrue(app.buttons["Use Glass Music"].waitForExistence(timeout: 5)); app.buttons["Use Glass Music"].tap(); XCTAssertTrue(app.buttons["Use Apple Music"].waitForExistence(timeout: 5), "could not go back to Glass Music")
     }
     func testAppsOpen() {
         for (name, proof) in [("Music", "Use Apple Music"), ("Recipes", "Buttermilk pancakes"), ("Timers", "Start"), ("Calendar", "New event"), ("Settings", "Edit screens")] {
+            let start = Date(); defer { print("TIMING \(name) \(Int(Date().timeIntervalSince(start)))s") }
             app.buttons["App Library"].tap(); XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5)); app.buttons[name].tap()
             XCTAssertTrue(app.buttons[proof].waitForExistence(timeout: 6), "\(name) did not open"); app.buttons["Close"].firstMatch.tap(); sleep(1)
         }
